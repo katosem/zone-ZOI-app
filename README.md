@@ -3,8 +3,8 @@
 A personal Android app that makes my phone boring at home. When I'm home it hides distracting apps and turns the
 wallpaper grey. When I leave, everything comes back. It's written in Kotlin and uses Android's device owner mode.
 
-**Status: not on a real phone yet.** It has only run on an Android 17 emulator. The latest changes are still going through
-the full phone-level tests. See REPORT.md.
+**Status: not on a real phone yet.** It has only run on an Android 17 emulator. All its tests
+pass there. See REPORT.md.
 
 ## What it does
 
@@ -65,7 +65,8 @@ The Python script refuses to run on anything but an emulator. The Play Store tes
 
 Newest first. All on 26 December 2026.
 
-**Second version (going through the full tests)**
+**Second version**
+- Fixed: if only step 2 of the USB recovery was run, Zone crashed and could leave the grey wallpaper behind.
 - Fixed: time was lost when an app stayed open across a whole check. Tested with 20, 60 and 120 minute sessions.
 - Changed: the Play Store is no longer hidden at home. Android won't allow suspending it, so Zone closes it when it's opened.
 - Added: a proper signing key, kept out of this repo. A release won't build without it.
