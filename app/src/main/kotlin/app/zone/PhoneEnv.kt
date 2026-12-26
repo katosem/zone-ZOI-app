@@ -30,10 +30,10 @@ open class PhoneEnv(private val context: Context, private val handler: Handler) 
         return name?.takeIf { it.isNotEmpty() && it != WifiManager.UNKNOWN_SSID }
     }
 
-    fun locate(precise: Boolean, done: (Location?) -> Unit) {
+    fun locate(precise: Boolean, wait: Long = 25_000, done: (Location?) -> Unit) {
         val lm = context.getSystemService(LocationManager::class.java)
         if (!lm.isLocationEnabled || !lm.hasProvider(LocationManager.FUSED_PROVIDER)) return done(null)
-        val request = LocationRequest.Builder(0).setDurationMillis(20_000).setMaxUpdates(1)
+        val request = LocationRequest.Builder(0).setDurationMillis(wait).setMaxUpdates(1)
             .setQuality(if (precise) LocationRequest.QUALITY_HIGH_ACCURACY else LocationRequest.QUALITY_BALANCED_POWER_ACCURACY)
             .build()
         var finished = false
@@ -44,7 +44,7 @@ open class PhoneEnv(private val context: Context, private val handler: Handler) 
             // A location faked by another app counts as unknown.
             done(l?.takeUnless { it.isMock })
         }
-        handler.postDelayed({ if (!finished) { cancel.cancel(); finish(null) } }, 25_000)
+        handler.postDelayed({ if (!finished) { cancel.cancel(); finish(null) } }, wait)
         lm.getCurrentLocation(LocationManager.FUSED_PROVIDER, request, cancel, { handler.post(it) }) { finish(it) }
     }
 
@@ -56,11 +56,19 @@ open class PhoneEnv(private val context: Context, private val handler: Handler) 
             else -> name == home.ssid
         }
         if (home == null) return done(Reading(null, null))
-        locate(precise) { l ->
-            if (l == null) return@locate done(Reading(onHome, null))
+        fun reading(l: Location?): Reading {
+            if (l == null) return Reading(onHome, null)
             val d = FloatArray(1)
             Location.distanceBetween(home.lat, home.lon, l.latitude, l.longitude, d)
-            done(Reading(onHome, d[0].toDouble(), l.accuracy.toDouble()))
+            return Reading(onHome, d[0].toDouble(), l.accuracy.toDouble())
+        }
+        // Home Wi-Fi is already proof, so don't hold the zone up waiting for a distance to show.
+        if (onHome == true) return locate(false, 4_000) { done(reading(it)) }
+        if (precise) return locate(true) { done(reading(it)) }
+        // Out: a cheap reading is enough when clearly far away. Otherwise take one precise reading.
+        locate(false, 8_000) { l ->
+            val r = reading(l)
+            if (r.metres != null && r.metres - r.accuracy > 1_000) done(r) else locate(true) { done(reading(it)) }
         }
     }
 

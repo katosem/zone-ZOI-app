@@ -13,6 +13,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -107,6 +108,21 @@ object Fences {
             .addGeofence(fence("far", ZoneLogic.EXIT_M, Geofence.GEOFENCE_TRANSITION_EXIT)).build()
         val i = PendingIntent.getBroadcast(c, 3, Intent(c, SignalReceiver::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         LocationServices.getGeofencingClient(c).addGeofences(request, i)
-            .addOnFailureListener { Log.w(Enforcer.TAG, "Geofence not set; other checks still run", it) }
+            .addOnSuccessListener { builtIn(c, null) }
+            .addOnFailureListener {
+                // Happens when Google's Location Accuracy setting is off. Android's own alerts still work.
+                Log.w(Enforcer.TAG, "Google geofence refused (${it.message}); using Android's proximity alerts")
+                builtIn(c, home)
+            }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun builtIn(c: Context, home: Home?) {
+        val lm = c.getSystemService(LocationManager::class.java)
+        for ((id, m) in listOf(4 to ZoneLogic.ENTER_M, 5 to ZoneLogic.EXIT_M)) {
+            val i = PendingIntent.getBroadcast(c, id, Intent(c, SignalReceiver::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            lm.removeProximityAlert(i)
+            if (home != null) lm.addProximityAlert(home.lat, home.lon, m.toFloat(), -1, i)
+        }
     }
 }
