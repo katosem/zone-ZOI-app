@@ -1,0 +1,6 @@
+<resources>
+    <style name="Zone" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

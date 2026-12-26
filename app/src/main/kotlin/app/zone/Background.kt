@@ -1,0 +1,112 @@
+package app.zone
+
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.app.admin.DeviceAdminReceiver
+import android.app.admin.DeviceAdminService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.SystemClock
+import android.util.Log
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
+
+class ZoneAdmin : DeviceAdminReceiver()
+
+/** Android keeps this bound for a device owner and brings Zone back if it dies. */
+class KeepAlive : DeviceAdminService()
+
+/** Listens for unlocks, Wi-Fi changes and installs. Its notification stays off because Zone never asks for permission to show one. */
+class ZoneService : Service() {
+    private val events = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { Zone.check() }
+    }
+    private val wifi = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(n: Network) { Zone.check() }
+        override fun onLost(n: Network) { Zone.check() }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel("zone", "Zone", NotificationManager.IMPORTANCE_MIN))
+        startForeground(1, Notification.Builder(this, "zone").setSmallIcon(R.drawable.icon).build())
+        registerReceiver(events, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_EXPORTED)
+        registerReceiver(events, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }, RECEIVER_EXPORTED)
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
+            NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), wifi)
+        // A slow safety net for missed events and due rule changes.
+        getSystemService(AlarmManager::class.java).setInexactRepeating(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * MINUTE, 15 * MINUTE,
+            PendingIntent.getBroadcast(this, 2, Intent(this, SignalReceiver::class.java), PendingIntent.FLAG_IMMUTABLE))
+        Fences.set(this, Zone.state.rules.home)
+        Zone.check()
+    }
+    override fun onStartCommand(i: Intent?, flags: Int, id: Int) = START_STICKY
+    override fun onDestroy() {
+        unregisterReceiver(events)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(wifi)
+        super.onDestroy()
+    }
+    override fun onBind(i: Intent?) = null
+
+    companion object {
+        fun start(c: Context) {
+            if (!Zone.enforcer.isOwner) return
+            try { c.startForegroundService(Intent(c, ZoneService::class.java)) }
+            catch (e: IllegalStateException) { Log.w(Enforcer.TAG, "Service start refused; the next event will retry", e) }
+        }
+    }
+}
+
+/** Starting the process already starts the service. */
+class WakeReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { Zone.check() }
+}
+
+/** Geofence crossings, alarms and finished removals. */
+class SignalReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == REMOVED) return
+        ZoneService.start(c)
+        val p = goAsync()
+        Zone.check { p.finish() }
+    }
+    companion object { const val REMOVED = "app.zone.REMOVED" }
+}
+
+class RecoverReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        val p = goAsync()
+        Zone.recover { p.resultData = "Everything restored. Zone no longer controls this phone."; p.finish() }
+    }
+}
+
+object Fences {
+    @SuppressLint("MissingPermission")
+    fun set(c: Context, home: Home?) {
+        if (home == null || c.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) != 0) return
+        fun fence(id: String, m: Double, type: Int) = Geofence.Builder().setRequestId(id)
+            .setCircularRegion(home.lat, home.lon, m.toFloat()).setTransitionTypes(type)
+            .setExpirationDuration(Geofence.NEVER_EXPIRE).build()
+        val request = GeofencingRequest.Builder()
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT)
+            .addGeofence(fence("near", ZoneLogic.ENTER_M, Geofence.GEOFENCE_TRANSITION_ENTER))
+            .addGeofence(fence("far", ZoneLogic.EXIT_M, Geofence.GEOFENCE_TRANSITION_EXIT)).build()
+        val i = PendingIntent.getBroadcast(c, 3, Intent(c, SignalReceiver::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        LocationServices.getGeofencingClient(c).addGeofences(request, i)
+            .addOnFailureListener { Log.w(Enforcer.TAG, "Geofence not set; other checks still run", it) }
+    }
+}
