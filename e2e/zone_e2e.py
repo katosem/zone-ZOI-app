@@ -140,15 +140,16 @@ def t3c_real_minutes_are_counted():
     sh("input keyevent HOME"); time.sleep(8); ms = sum(lab()["usage"].get("X", {}).values()); lab(usage="fake", quiet=1)
     print(f"    X was open for about a minute; Zone counted {ms/1000:.0f}s"); check(50_000 < ms < 150_000, f"counted {ms} ms")
 def t3d_long_session_is_counted_in_full():
-    """X stays open for 20 minutes. Zone checks throughout and is restarted halfway."""
+    """Instagram stays open for 20 minutes. Zone checks throughout and is restarted halfway.
+    Not X or TikTok: 20 real minutes would rightly keep them past week 3 of the eight-week test below."""
     leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh("svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard")
-    first = sum(lab()["usage"].get("X", {}).values()); on = lambda: X in on_screen()
-    sh(f"am start -W -n {X}/dummy.Main"); wait("X to be on screen", on, 200, 1); began = time.time()
+    first = sum(lab()["usage"].get("INSTAGRAM", {}).values()); on = lambda: IG in on_screen()
+    sh(f"am start -W -n {IG}/dummy.Main"); wait("Instagram to be on screen", on, 200, 1); began = time.time()
     for i in range(1, 6):
-        time.sleep(max(0, began + i * 240 - time.time())); check(on(), "X did not stay on screen")
+        time.sleep(max(0, began + i * 240 - time.time())); check(on(), "Instagram did not stay on screen")
         if i == 3: sh(f"run-as {ZONE} sh -c 'kill $(pidof {ZONE})'", ok=False); wait("Zone to restart", lambda: lab(quiet=1))
-        print(f"    {time.time()-began:.0f}s open, {(sum(lab()['usage'].get('X', {}).values())-first)/1000:.0f}s counted", flush=True)
-    sh("input keyevent HOME"); real = time.time() - began; time.sleep(10); ms = sum(lab()["usage"].get("X", {}).values()) - first; lab(usage="fake", quiet=1)
+        print(f"    {time.time()-began:.0f}s open, {(sum(lab()['usage'].get('INSTAGRAM', {}).values())-first)/1000:.0f}s counted", flush=True)
+    sh("input keyevent HOME"); real = time.time() - began; time.sleep(10); ms = sum(lab()["usage"].get("INSTAGRAM", {}).values()) - first; lab(usage="fake", quiet=1)
     print(f"    open {real:.0f}s, counted {ms/1000:.0f}s"); check(abs(ms / 1000 - real) < 45, f"open {real:.0f}s but counted {ms/1000:.0f}s")
 # ---- 4. Restarting
 def t4a_restart_inside():
