@@ -129,17 +129,22 @@ object Zone {
         var s = state
         // Usage first, so the weekly check sees all of it. Split at day edges.
         val fadeStart = s.fade.start
+        // Android logs events a moment late, so leave the last few seconds for the next check.
+        val seen = maxOf(s.usageCursor, now - USAGE_LAG)
         if (s.rules.fadeOn && fadeStart != null) {
             var from = maxOf(s.usageCursor, fadeStart)
             var fade = s.fade
-            while (from < now) {
-                val to = minOf(now, fadeStart + (FadeLogic.day(fadeStart, from) + 1) * DAY)
-                for ((a, ms) in env.usage(from, to)) fade = FadeLogic.addUsage(fade, a, ms, from)
+            var open = s.openApps
+            while (from < seen) {
+                val to = minOf(seen, fadeStart + (FadeLogic.day(fadeStart, from) + 1) * DAY)
+                val u = env.usage(from, to, open)
+                for ((a, ms) in u.total) fade = FadeLogic.addUsage(fade, a, ms, from)
+                open = u.still
                 from = to
             }
-            s = s.copy(fade = fade)
-        }
-        s = s.copy(usageCursor = now)
+            s = s.copy(fade = fade, openApps = open)
+        } else s = s.copy(openApps = OpenApps())
+        s = s.copy(usageCursor = seen)
         val oldHome = s.rules.home
         val (rules, fade) = RuleLogic.applyDue(s.rules, s.fade, now)
         s = s.copy(
@@ -159,6 +164,7 @@ object Zone {
         tell()
     }
 
+    private const val USAGE_LAG = 5_000L
     private var retries = 0
 
     private fun again(ms: Long) {

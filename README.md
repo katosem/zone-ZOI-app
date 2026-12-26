@@ -6,6 +6,7 @@ Hides distracting apps while you're at home, using Android's device owner mode.
   - `ZoneLogic.kt`: when the zone turns on and off
   - `Rules.kt`: the 24-hour and 7-day waits, and what counts as a failure
   - `FadeOut.kt`: the eight weeks
+  - `Usage.kt`: counts minutes, carrying open sessions from one check to the next
   - `Catalog.kt`: which apps are visible, hidden or need checking
 - `Enforcer.kt` is the only file that changes the phone. `Zone.kt` runs the checks. `Background.kt` listens for events.
 - `app/src/lab/`: fake location and the test clock. Emulator build only.

@@ -22,12 +22,12 @@ class LabEnv(context: Context, handler: Handler) : PhoneEnv(context, handler) {
             p.getString("metres", "unknown")!!.toDoubleOrNull(),
         ))
     }
-    override fun usage(from: Long, to: Long): Map<FadeApp, Long> {
-        if (p.getBoolean("realUsage", false)) return super.usage(from - p.getLong("skip", 0), to - p.getLong("skip", 0))
+    override fun usage(from: Long, to: Long, before: OpenApps): Usage {
+        if (p.getBoolean("realUsage", false)) return super.usage(from - p.getLong("skip", 0), to - p.getLong("skip", 0), before)
         // Fake use is handed over once, then cleared.
         val m = FadeApp.entries.associateWith { p.getLong("use_" + it.name, 0) }.filterValues { it > 0 }
         p.edit().apply { m.keys.forEach { remove("use_" + it.name) } }.commit()
-        return m
+        return Usage(m, before)
     }
 }
 

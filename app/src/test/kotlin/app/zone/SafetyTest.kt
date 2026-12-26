@@ -28,6 +28,7 @@ class SafetyTest {
                 Pending(Change.OnlyHide(null), 9), Pending(Change.Ungone(FadeApp.X), 10))),
             FadeState(3, 4, mapOf(FadeApp.TIKTOK to mapOf(1 to 60L, 2 to 5L)), mapOf(FadeApp.X to 99L), setOf(FadeApp.YOUTUBE)),
             ZoneState(true, 12), setOf("h"), true, false, 33.0, 44, 55,
+            OpenApps(setOf("com.twitter.android/A"), mapOf("com.twitter.android/B" to 50L)),
         )
         assertEquals(s, Json.read(Json.write(s)))
         assertEquals(State(), Json.read(Json.write(State())))

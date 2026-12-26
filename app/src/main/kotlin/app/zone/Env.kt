@@ -5,6 +5,6 @@ interface Env {
     fun now(): Long
     /** Calls back on Zone's own thread. */
     fun read(home: Home?, precise: Boolean, done: (Reading) -> Unit)
-    /** Milliseconds each fade-out app was on screen between two times. */
-    fun usage(from: Long, to: Long): Map<FadeApp, Long>
+    /** Time each fade-out app was on screen between two times. [before] is what was open when the last window ended. */
+    fun usage(from: Long, to: Long, before: OpenApps): Usage
 }

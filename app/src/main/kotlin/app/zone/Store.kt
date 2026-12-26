@@ -17,6 +17,7 @@ data class State(
     val metres: Double? = null,
     val lastCheck: Long = 0,
     val usageCursor: Long = 0,
+    val openApps: OpenApps = OpenApps(),    // still on screen when the last check ended
 )
 
 object Json {
@@ -39,6 +40,8 @@ object Json {
         put("hidden", JSONArray(s.hidden.toList())); put("greyWallpaper", s.greyWallpaper)
         s.wifi?.let { put("wifi", it) }; s.metres?.let { put("metres", it) }
         put("lastCheck", s.lastCheck); put("usageCursor", s.usageCursor)
+        put("openApps", JSONArray(s.openApps.open.toList()))
+        put("pausedApps", JSONObject().apply { s.openApps.paused.forEach { (k, v) -> put(k, v) } })
     }.toString()
 
     fun read(text: String): State {
@@ -65,6 +68,10 @@ object Json {
             wifi = if (o.has("wifi")) o.getBoolean("wifi") else null,
             metres = if (o.has("metres")) o.getDouble("metres") else null,
             lastCheck = o.getLong("lastCheck"), usageCursor = o.getLong("usageCursor"),
+            openApps = OpenApps(
+                o.optJSONArray("openApps")?.strings().orEmpty(),
+                o.optJSONObject("pausedApps")?.let { p -> p.keys().asSequence().associateWith { p.getLong(it) } }.orEmpty(),
+            ),
         )
     }
 

@@ -72,25 +72,24 @@ open class PhoneEnv(private val context: Context, private val handler: Handler) 
         }
     }
 
-    override fun usage(from: Long, to: Long): Map<FadeApp, Long> {
-        val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(from, to) ?: return emptyMap()
-        val total = mutableMapOf<FadeApp, Long>()
-        val open = mutableMapOf<String, Pair<FadeApp, Long>>()
+    override fun usage(from: Long, to: Long, before: OpenApps): Usage {
+        val found = context.getSystemService(UsageStatsManager::class.java).queryEvents(from, to)
+        val events = mutableListOf<UseEvent>()
         val e = UsageEvents.Event()
-        while (events.getNextEvent(e)) {
-            val app = FadeApp.of(e.packageName ?: continue) ?: continue
-            val key = e.packageName + "/" + e.className
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> open[key] = app to e.timeStamp
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    // Opened before this window: count from the window's start.
-                    val began = open.remove(key)?.second
-                        ?: if (e.eventType == UsageEvents.Event.ACTIVITY_PAUSED) from else continue
-                    total[app] = (total[app] ?: 0) + (e.timeStamp - began)
-                }
+        while (found != null && found.getNextEvent(e)) {
+            val type = when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> UseEvent.Type.OPENED
+                UsageEvents.Event.ACTIVITY_PAUSED -> UseEvent.Type.PAUSED
+                UsageEvents.Event.ACTIVITY_STOPPED -> UseEvent.Type.STOPPED
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> UseEvent.Type.SCREEN_OFF
+                UsageEvents.Event.DEVICE_SHUTDOWN -> UseEvent.Type.SHUT_DOWN
+                UsageEvents.Event.DEVICE_STARTUP -> UseEvent.Type.STARTED_UP
+                else -> continue
             }
+            val screen = type <= UseEvent.Type.STOPPED
+            if (screen && FadeApp.of(e.packageName ?: continue) == null) continue
+            events += UseEvent(e.timeStamp, type, if (screen) e.packageName + "/" + e.className else null)
         }
-        for ((app, began) in open.values) total[app] = (total[app] ?: 0) + (to - began)
-        return total
+        return UsageLogic.count(events, before, from, to)
     }
 }
