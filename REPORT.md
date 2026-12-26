@@ -1,12 +1,26 @@
 # Test report
 
-Android 17 emulator, stand-in apps, 26 December 2026. Not tested on a Samsung.
+**Interim. The final run is still going, so don't install Zone yet.**
 
-- Logic tests: 46 passed, 0 failed.
-- Phone-level tests: 21 passed, 0 failed on the final build. 20 passed in one full run. The minutes test failed in that
-  run because the emulator's lock screen was up. It passed on its own afterwards, with the test script fixed and the app unchanged.
+Android 17 emulator with the real Play Store and stand-ins for the other apps, 26 December 2026. Not tested on a Samsung.
+
+| | Result |
+|---|---|
+| Logic tests, final version | 59 passed, 0 failed |
+| Phone-level tests, version before the last fix | 23 passed, 0 failed, over two runs |
+| New recovery test, final version | Passed |
+| All 24 phone-level tests, final version | **Running** |
+
+The 23 took two runs because the eight-week test failed in the first. The test was wrong, not Zone: an earlier test had used X for
+20 minutes, so Zone rightly kept X and removed TikTok first. The test script was fixed, and it and the tests after it
+passed on the same version of the app.
+
+A run before those was stopped and doesn't count. The emulator's Google services clashed with the real Play Store and
+slowed everything so much that one test timed out.
 
 ## What you asked for
+
+These are the results from the version before the last fix. The final run repeats all of them.
 
 | Test | Result |
 |---|---|
@@ -19,9 +33,28 @@ Android 17 emulator, stand-in apps, 26 December 2026. Not tested on a Samsung.
 | 7. Zone crashing, and USB recovery | Passed, including with Zone's memory file deliberately broken |
 
 Also passed: the 24-hour and 7-day waits, cancelling, first-day mode, trying to clear, disable or uninstall Zone,
-counting real minutes, and arriving and leaving with the emulator's own Wi-Fi and GPS.
+and arriving and leaving with the emulator's own Wi-Fi and GPS.
 
-## Problems the tests found, now fixed
+## The five fixes you asked for
+
+1. **Minutes lost in long sessions: fixed.** 20, 60 and 120 minute sessions with checks every 15 minutes come out exact in the logic
+   tests, from every starting point. On the emulator, an app left open for 1,204 seconds was counted as 1,210, with Zone
+   restarted partway through.
+2. **Play Store: works, but not by suspending it.** Android 17 refuses, because the Play Store is also the phone's required
+   install checker. Zone closes it when it's opened at home instead. It was opened three times at home and closed every time,
+   and it closed when already open on arriving. Its background process kept running, and the service banking apps use to check the phone was still available.
+3. **Signing key: done.** It's kept out of git. A release won't build without it.
+4. **SETUP.md: written.** Its Samsung menus and steps haven't been tried on a real S26.
+5. **Every test on Android 17: running,** as above.
+
+## Problems found in this round
+
+- The first version of the Play Store guard missed repeat opens while Zone was busy hiding apps. It now works separately.
+- If only step 2 of RECOVERY.md was run, Zone crashed afterwards and could leave the grey wallpaper behind. It passed all 23 tests with
+  this bug, which showed up in Zone's log. It's fixed, and has its own test.
+- Android can say there are still accounts on the phone for a few minutes when there are none. SETUP.md says what to do.
+
+## Problems found in the first round, all fixed
 
 1. Emergency alerts would have been hidden at home. They and other emergency apps are now protected.
 2. An app allowed back after 7 days stayed hidden for good when reinstalled.
@@ -35,17 +68,19 @@ counting real minutes, and arriving and leaving with the emulator's own Wi-Fi an
 ## Not proven
 
 **Not tested, or only partly**
+- Real banking apps. The Play Store service they use was available, but no bank's app was tried.
 - Chrome's block page. Android holds the right list of blocked sites for Chrome, but Chrome was too slow here to show a page.
-- Google's geofence. It needs Google's Location Accuracy setting, which was off in the emulator. The fallback was tested instead,
-  and took between 1 and 14 minutes to notice an untouched phone arriving with Wi-Fi off.
+- Google's geofence. It doesn't work on this emulator, so the fallback was tested instead. Across all runs it took between 1 and 14
+  minutes to notice an untouched phone arriving with Wi-Fi off.
 - Tapping through setup by hand: Set home, the wallpaper picker and Start. The tests set these directly.
 - The greyscale switch.
+- The Play Store in One UI's pop-up view.
 
 **Only your S26 can show**
-- Whether Samsung accepts the setup command once accounts are removed, and whether a reset is needed.
-- Whether banking apps, Samsung Wallet and Secure Folder work on a managed phone.
+- Whether Samsung accepts the setup command once accounts are removed.
+- Whether banking apps, Google Wallet, Samsung Wallet and Secure Folder work on a managed phone.
 - Whether One UI puts home screen icons back where they were. They probably move to the app drawer.
-- Whether Samsung's battery saving delays Zone, and how much battery Zone uses.
+- Whether Samsung's battery saving delays Zone, and how much battery Zone uses. At home with the screen on, it now looks for the Play Store once a second.
 - How quickly it notices home and leaving, and how accurate location is indoors.
 - Whether One UI changes its colours with the wallpaper, or treats the lock screen differently.
 - The exact names of Samsung's apps. You'll see the sorted list before anything is hidden.

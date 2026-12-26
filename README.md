@@ -4,7 +4,7 @@ A personal Android app that makes my phone boring at home. When I'm home it hide
 wallpaper grey. When I leave, everything comes back. It's written in Kotlin and uses Android's device owner mode.
 
 **Status: not on a real phone yet.** It has only run on an Android 17 emulator. The latest changes are still going through
-the full phone-level tests. REPORT.md covers the version before them.
+the full phone-level tests. See REPORT.md.
 
 ## What it does
 
