@@ -34,6 +34,7 @@
 ## These don't work
 
 - Turning Wi-Fi or location off once you're home. Zone also switches location back on.
+- Turning off Google's Location Accuracy setting. Zone falls back to Android's own alerts.
 - Force-stopping, disabling, clearing or uninstalling Zone.
 - Changing the date or time.
 - Installing an app at home, even over USB.
