@@ -132,9 +132,11 @@ class RulesTest {
         for (p in listOf("com.ss.android.tt.creator", "com.instagram.basel", "com.facebook.pages.app", "com.instagram.android"))
             assertTrue(p, RuleLogic.request(r, f, Change.ShowApp(p), 0).first.pending.isEmpty())
     }
-    @Test fun turningFadeOnAgainDoesNotRestartIt() {
+    @Test fun switchingFadeOffAndOnDoesNotRestartIt() {
         val g = f.copy(start = 5L)
-        assertEquals(5L, RuleLogic.request(r, g, Change.FadeSwitch(true), 99).second.start)
+        val (off, h) = RuleLogic.applyDue(r.copy(pending = listOf(Pending(Change.FadeSwitch(false), 10))), g, 10)
+        assertFalse(off.fadeOn)
+        assertEquals(5L, RuleLogic.request(off, h, Change.FadeSwitch(true), 99).second.start)
     }
 }
 

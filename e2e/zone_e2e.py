@@ -14,7 +14,7 @@ STAND = {"tiktok": TT, "instagram": IG, "x": X, "studio": STUDIO, "chess": CHESS
 ALWAYS = ["com.android.settings", "com.google.android.dialer", "com.google.android.apps.messaging",
           "com.google.android.apps.safetyhub", "com.android.stk", "com.google.android.documentsui", "app.zone"]
 KEEP = [CHESS, WA, BANK]
-HIDE = [TT, IG, X, STUDIO, GAME, FOX]
+HIDE = [TT, IG, X, STUDIO, GAME, FOX]  # once removed they are simply absent
 
 def adb(*a, t=300, ok=True):
     r = subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t)
@@ -50,12 +50,12 @@ def apk(n): return f"{ROOT}/dummy/build/outputs/apk/{n}/debug/dummy-{n}-debug.ap
 def login(p): return "logged-in" in sh(f"run-as {p} cat shared_prefs/login.xml", ok=False)
 def limits():
     """The restrictions in force, as Android applies them."""
-    m = re.search(r"Effective restrictions:(.*?)UserProperties", sh("dumpsys user"), re.S); v = set(m[1].split())
+    m = re.search(r"Effective restrictions:(.*?)UserProperties", sh("dumpsys -t 120 user"), re.S); v = set(m[1].split())
     check(not v & {"no_factory_reset", "no_debugging_features", "no_outgoing_calls", "no_safe_boot"}, f"unsafe restriction: {v}")
     return v
 def wall(): return state()["greyWallpaper"]
 def wall_id():
-    m = re.search(r"System wallpaper state:.*?id=(\d+)", sh("dumpsys wallpaper"), re.S); return m and m[1]
+    m = re.search(r"System wallpaper state:.*?id=(\d+)", sh("dumpsys -t 120 wallpaper"), re.S); return m and m[1]
 
 def arrive(): return lab(wifi="home", metres=5)
 def leave():
@@ -66,7 +66,7 @@ def assert_home(extra_gone=()):
     v = seen()
     for p in HIDE:
         if p not in extra_gone: check(p not in v, f"{p} is visible at home")
-    check("hidden=false" in sh("dumpsys package com.google.android.cellbroadcastreceiver | grep 'User 0: ceData'"), "emergency alerts are hidden")
+    check("hidden=false" in sh("dumpsys -t 120 package com.google.android.cellbroadcastreceiver | grep 'User 0: ceData'"), "emergency alerts are hidden")
     for p in KEEP + ALWAYS: check(p in v, f"{p} is missing at home")
 def assert_out(gone=()):
     v = seen()
@@ -116,7 +116,7 @@ def t3b_everything_comes_back():
 def t4a_restart_inside():
     arrive(); reboot(); assert_home(); check(state()["inside"], "zone went off")
 def t4b_restart_outside():
-    leave(); reboot(); assert_out(); check(not state()["inside"], "zone came on")
+    leave(); gone = [q for q in (TT, IG, X) if not installed(q)]; reboot(); assert_out(gone); check(not state()["inside"], "zone came on")
 # ---- 7. Failing
 def crash():
     lab(crash=1); time.sleep(8)
@@ -171,6 +171,16 @@ def t8_key():
     arrive(); lab(show=GAME); check(GAME not in seen(), "shown at once"); lab(skipMin=23 * 60); check(GAME not in seen(), "shown early")
     lab(skipMin=61); check(GAME in seen(), "not shown after 24 hours"); lab(hide=GAME); check(GAME not in seen(), "not hidden at once")
     lab(show=GAME); lab(cancel=1); lab(skipMin=1500); check(GAME not in seen(), "cancel did not work")
+def t8b_first_day_hides_only_tiktok():
+    adb("install", "-r", "-t", apk("tiktok"), ok=False)
+    lab(fadeSwitch="off"); leave(); lab(ungone="TIKTOK"); lab(skipMin=7 * 1440 + 1); adb("install", "-r", "-t", apk("tiktok"))
+    before = seen(); lab(only=TT); lab(skipMin=1441); arrive(); check(before - seen() == {TT}, f"hidden: {before - seen()}")
+    check("no_install_apps" not in limits(), "installs are blocked"); lab(only="off"); check(GAME not in seen(), "full rules did not start at once"); leave()
+def t8c_cannot_disable_zone():
+    arrive()
+    for c in (f"pm clear {ZONE}", f"pm disable-user --user 0 {ZONE}", f"pm uninstall --user 0 {ZONE}", f"pm uninstall {ZONE}"): print("   ", c, "->", sh(c, ok=False).splitlines()[0][:110])
+    sh(f"am force-stop {ZONE}", ok=False); time.sleep(15)
+    check(installed(ZONE) and state()["inside"], "Zone was knocked out"); assert_home(extra_gone=(IG, X, TT))
 # ---- 7. Recovery. Last, because it removes Zone.
 def t9a_recovery_when_zone_works():
     arrive(); check("Everything restored" in sh(f"am broadcast --receiver-foreground -n {ZONE}/.RecoverReceiver"), "no answer")

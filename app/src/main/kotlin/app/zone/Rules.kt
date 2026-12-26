@@ -79,11 +79,8 @@ object RuleLogic {
         is Change.HideApp -> r.copy(visible = r.visible - c.pkg) to f
         is Change.Grey -> r.copy(grey = c.on) to f
         is Change.OnlyHide -> r.copy(onlyHide = c.packages) to f
-        is Change.FadeSwitch -> r.copy(fadeOn = c.on) to when {
-            !c.on -> f.copy(start = null, lastCheckedWeek = 0, usage = emptyMap())
-            r.fadeOn && f.start != null -> f
-            else -> f.copy(start = now, lastCheckedWeek = 0, usage = emptyMap())
-        }
+        // The eight weeks keep running while it is off, so switching it off and on doesn't start them again.
+        is Change.FadeSwitch -> r.copy(fadeOn = c.on) to if (c.on) f.copy(start = f.start ?: now) else f
         is Change.Ungone -> r to f.copy(gone = f.gone - c.app, released = f.released + c.app)
     }
 }

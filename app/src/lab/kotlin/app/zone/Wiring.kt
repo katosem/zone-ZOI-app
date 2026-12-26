@@ -56,6 +56,7 @@ class LabReceiver : BroadcastReceiver() {
         i.getStringExtra("show")?.let { Zone.request(Change.ShowApp(it)) }
         i.getStringExtra("hide")?.let { Zone.request(Change.HideApp(it)) }
         i.getStringExtra("fadeSwitch")?.let { Zone.request(Change.FadeSwitch(it == "on")) }
+        i.getStringExtra("only")?.let { Zone.request(Change.OnlyHide(if (it == "off") null else it.split(",").toSet())) }
         i.getStringExtra("ungone")?.let { Zone.request(Change.Ungone(FadeApp.valueOf(it))) }
         if (i.hasExtra("cancel")) Zone.state.rules.pending.forEach { Zone.cancel(it) }
         val p = goAsync()
