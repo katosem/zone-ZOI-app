@@ -26,6 +26,8 @@ android {
 
 dependencies {
     implementation("com.google.android.gms:play-services-location:21.4.0")
+    // Play services needs this when it is missing or updating, but does not bring it along.
+    implementation("androidx.core:core:1.16.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

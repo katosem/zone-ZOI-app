@@ -152,6 +152,10 @@ class CatalogTest {
     }
     @Test fun socialHiddenEvenIfListed() = assertTrue(hide("com.instagram.android", true))
     @Test fun essentialNeverHidden() = assertFalse(hide("com.android.settings", true, essential = true))
+    @Test fun emergencyAlertsNeverHidden() {
+        for (p in listOf("com.google.android.cellbroadcastreceiver", "com.samsung.android.emergency", "com.sec.android.emergencymode.service"))
+            assertFalse(p, hide(p, true))
+    }
     @Test fun goneStaysHiddenOutside() = assertTrue(hide("com.twitter.android", false, FadeState(gone = mapOf(FadeApp.X to 0L))))
     @Test fun otherBrowsersGoAfterFirstRemoval() {
         val g = FadeState(gone = mapOf(FadeApp.X to 0L))

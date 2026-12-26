@@ -51,6 +51,9 @@ object Catalog {
         "santander", "halifax", "nationwide", "amex", "paypal", "authenticator", "health", "nhs", "airways",
         "airline", "easyjet", "ryanair", "railway", "trainline", "tfl")
 
+    /** Emergency alerts and SOS, whoever made them. Never hidden. */
+    fun isEmergency(pkg: String) = listOf("cellbroadcast", "emergency").any { it in pkg.lowercase() }
+
     fun neverVisible(pkg: String) = FadeApp.of(pkg) != null || pkg in social
 
     fun place(a: AppInfo): Place {
@@ -73,7 +76,7 @@ object Catalog {
     fun shouldHide(a: AppInfo, r: Rules, f: FadeState, inside: Boolean, browser: Boolean): Boolean {
         val fade = FadeApp.of(a.pkg)
         if (fade != null && fade in f.gone) return true
-        if (a.essential) return false
+        if (a.essential || isEmergency(a.pkg)) return false
         // Once a site is blocked, only the browser that obeys the block may stay.
         if (browser && f.gone.isNotEmpty() && a.pkg != CHROME) return true
         if (!inside) return false

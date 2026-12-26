@@ -11,6 +11,8 @@ ZONE = "app.zone"
 TT, IG, X, YT = "com.zhiliaoapp.musically", "com.instagram.android", "com.twitter.android", "com.google.android.youtube"
 STUDIO, CHESS, WA, BANK, GAME, FOX = "com.ss.android.tt.creator", "com.chess", "com.whatsapp", "com.example.mybank", "com.example.game", "org.mozilla.firefox"
 STAND = {"tiktok": TT, "instagram": IG, "x": X, "studio": STUDIO, "chess": CHESS, "whatsapp": WA, "bank": BANK, "game": GAME, "firefox": FOX}
+ALWAYS = ["com.android.settings", "com.google.android.dialer", "com.google.android.apps.messaging",
+          "com.google.android.apps.safetyhub", "com.android.stk", "com.google.android.documentsui", "app.zone"]
 KEEP = [CHESS, WA, BANK]
 HIDE = [TT, IG, X, STUDIO, GAME, FOX]
 
@@ -59,7 +61,8 @@ def assert_home(extra_gone=()):
     v = seen()
     for p in HIDE:
         if p not in extra_gone: check(p not in v, f"{p} is visible at home")
-    for p in KEEP + ["com.android.settings", ZONE]: check(p in v, f"{p} is missing at home")
+    check("hidden=false" in sh("dumpsys package com.google.android.cellbroadcastreceiver | grep 'User 0: ceData'"), "emergency alerts are hidden")
+    for p in KEEP + ALWAYS: check(p in v, f"{p} is missing at home")
 def assert_out(gone=()):
     v = seen()
     for p in KEEP + [STUDIO, GAME] + [q for q in (TT, IG, X) if q not in gone]: check(p in v, f"{p} did not come back")
@@ -69,10 +72,13 @@ def reboot():
     wait("boot", booted, 1500, 10); wait("Zone after boot", lambda: lab(quiet=1), 400)
 
 def prepare():
-    for n in STAND: adb("install", "-r", "-t", apk(n))
-    for p in STAND.values(): sh(f"am start -W -n {p}/dummy.Main", ok=False)
-    adb("install", "-r", "-t", f"{ROOT}/app/build/outputs/apk/lab/debug/app-lab-debug.apk")
-    print(sh(f"dpm set-device-owner {ZONE}/.ZoneAdmin"))
+    have = sh("pm list packages")  # can be resumed on a slow emulator
+    for n, p in STAND.items():
+        if f"package:{p}\n" not in have + "\n": adb("install", "-r", "-t", apk(n), t=600); print("installed", n, flush=True)
+    for p in STAND.values():
+        if not login(p): sh(f"am start -W -n {p}/dummy.Main", ok=False); print("opened", p, flush=True)
+    if f"package:{ZONE}\n" not in have + "\n": adb("install", "-r", "-t", f"{ROOT}/app/build/outputs/apk/lab/debug/app-lab-debug.apk", t=600)
+    if ZONE not in sh("dpm list-owners"): print(sh(f"dpm set-device-owner {ZONE}/.ZoneAdmin"))
     sh(f"appops set {ZONE} GET_USAGE_STATS allow"); sh(f"pm grant {ZONE} android.permission.WRITE_SECURE_SETTINGS")
     lab(wifi="off", metres=5000)
     s = lab(setup=",".join(KEEP)); time.sleep(5); print(state())
@@ -139,7 +145,11 @@ def t5_fade_out():
         if week in (6, 7): check("YOUTUBE" not in g, f"YouTube went early, week {week}")
         if week == 8: check(len(g) == 4, f"week 8: {g}")
         if week < 8:
-            lab(use=",".join(f"{a}={m}" for a, m in use.items() if a not in g)); lab(skipMin=7 * 1440)
+            lab(use=",".join(f"{a}={m}" for a, m in use.items() if a not in g))
+            # TikTok's removal falls due at home, while it is hidden. The others fall due outside.
+            if week == 3: arrive()
+            if week == 4: leave()
+            lab(skipMin=7 * 1440)
     wait("Instagram", lambda: not installed(IG), 60)
     if has_yt: check(YT not in seen(), "built-in YouTube is still visible"); check(installed(YT), "built-in YouTube should be hidden, not removed")
     after = seen()

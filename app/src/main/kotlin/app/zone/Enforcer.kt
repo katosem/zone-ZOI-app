@@ -1,5 +1,6 @@
 package app.zone
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.PendingIntent
 import android.app.WallpaperManager
 import android.app.admin.DevicePolicyManager
@@ -18,6 +19,7 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import java.io.File
@@ -53,10 +55,12 @@ class Enforcer(private val context: Context) {
                     else -> null
                 }
             }
-        return home + keyboards + held + listOfNotNull(WebView.getCurrentWebViewPackage()?.packageName) + setOf(
+        val access = context.getSystemService(AccessibilityManager::class.java)
+            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).map { it.resolveInfo.serviceInfo.packageName }
+        return home + keyboards + held + access + listOfNotNull(WebView.getCurrentWebViewPackage()?.packageName) + setOf(
             context.packageName, "com.android.settings", "com.android.systemui", "com.android.phone",
             "com.android.emergency", "com.sec.android.app.safetyassurance", "com.google.android.apps.safetyhub",
-            "com.android.stk", "com.google.android.gms", "com.google.android.permissioncontroller",
+            "com.android.stk", "com.google.android.gms", "com.google.android.documentsui", "com.android.documentsui", "com.google.android.permissioncontroller",
         )
     }
 
@@ -69,7 +73,7 @@ class Enforcer(private val context: Context) {
             AppInfo(
                 pkg, pm.getApplicationLabel(i).toString(), system = i.flags and ApplicationInfo.FLAG_SYSTEM != 0,
                 news = i.category == ApplicationInfo.CATEGORY_NEWS,
-                essential = pkg in essential || i.uid % 100_000 < Process.FIRST_APPLICATION_UID,
+                essential = pkg in essential || Catalog.isEmergency(pkg) || i.uid % 100_000 < Process.FIRST_APPLICATION_UID,
             )
         }.sortedBy { it.label.lowercase() }
     }
