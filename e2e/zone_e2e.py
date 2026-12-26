@@ -252,6 +252,16 @@ def t9b_recovery_when_zone_is_broken():
     v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check(play() == (False, False), "the Play Store is still blocked"); check("app.zone" not in sh("dpm list-owners"), "still in control")
     adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
 
+def t9c_recovery_with_only_step_two():
+    """Step 1 of RECOVERY.md was skipped. Zone is healthy and must notice, put the wallpaper back and not crash."""
+    prepare(); arrive(); check(GAME not in seen() and wall(), "setup failed"); a = wall_id(); sh("logcat -c")
+    print("   ", sh(f"dpm remove-active-admin {ZONE}/.ZoneAdmin"))
+    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
+    wait("the wallpaper to come back by itself", lambda: wall_id() != a, 90); time.sleep(20)
+    check(not state()["greyWallpaper"], "wallpaper is still grey"); check("Zone crashed" not in sh("logcat -d -s Zone"), "Zone crashed")
+    check(not limits() & {"no_install_apps", "no_config_location", "no_config_date_time", "no_add_user"}, f"restrictions left behind: {limits()}")
+    adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
+
 def run(names):
     path = f"{ROOT}/e2e/{RESULTS}"
     res = json.load(open(path)) if os.path.exists(path) else {}

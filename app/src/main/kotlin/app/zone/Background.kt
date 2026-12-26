@@ -25,7 +25,10 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 
-class ZoneAdmin : DeviceAdminReceiver()
+class ZoneAdmin : DeviceAdminReceiver() {
+    /** Control was taken away over USB. Android brings the apps back; the check puts the wallpaper back and stops. */
+    override fun onDisabled(c: Context, i: Intent) { Zone.handler.postDelayed({ Zone.check() }, 2_000) }
+}
 
 /** Android keeps this bound for a device owner and brings Zone back if it dies. */
 class KeepAlive : DeviceAdminService()
@@ -62,8 +65,12 @@ class ZoneService : Service() {
     private fun show() {
         // The location type lets checks read the position while Zone isn't on screen.
         val located = checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == 0
-        startForeground(1, Notification.Builder(this, "zone").setSmallIcon(R.drawable.icon).build(),
+        try { startForeground(1, Notification.Builder(this, "zone").setSmallIcon(R.drawable.icon).build(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED or if (located) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+        } catch (e: SecurityException) { // Only a device owner may run this, so control has been taken away.
+            Log.w(Enforcer.TAG, "No longer in control, so stopping", e)
+            stopSelf()
+        }
     }
     /** Runs again when setup finishes, by which time location is allowed. */
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int { show(); return START_STICKY }
