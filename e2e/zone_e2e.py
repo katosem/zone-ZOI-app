@@ -170,6 +170,7 @@ def t5b_ungone_takes_seven_days():
     lab(ungone="X"); check("X" in lab(skipMin=6 * 1440)["gone"], "came off early")
     check("X" not in lab(skipMin=1441)["gone"], "never came off")
     adb("install", "-r", "-t", apk("x")); lab(); time.sleep(5); check(installed(X), "removed again after coming off the list")
+    wait("reinstalled X to be visible", lambda: X in seen(), 60)
 # ---- Rules
 def t8_key():
     arrive(); lab(show=GAME); check(GAME not in seen(), "shown at once"); lab(skipMin=23 * 60); check(GAME not in seen(), "shown early")
@@ -200,7 +201,7 @@ def t8d_real_wifi_and_gps():
     lab(); s = state(); print("    wifi", s.get("wifi"), "metres", s.get("metres")); check(s.get("wifi") is True, "did not read the Wi-Fi name")
     geo(51.6); t = time.time(); sh("svc wifi disable"); inside(False, 51.6, 900); print(f"    left on its own after {time.time()-t:.0f}s")
 def t8e_real_gps_untouched():  # Google geofence off, Wi-Fi off, nobody touching the phone: the slowest case
-    sh("svc wifi disable"); geo(51.6); lab(sensors="real", quiet=1); check(not state()["inside"], "already inside")
+    leave(); sh("svc wifi disable"); geo(51.6); lab(sensors="real", quiet=1); check(not state()["inside"], "already inside")
     geo(51.5); t = time.time(); inside(True, 51.5, 2400); s = state(); print(f"    arrived by GPS alone after {time.time()-t:.0f}s, {s.get('metres')} m, wifi {s.get('wifi')}")
     lab(sensors="fake", wifi="off", metres=900, quiet=1); leave()
 # ---- 7. Recovery. Last, because it removes Zone.
@@ -223,6 +224,9 @@ def run(names):
         t = time.time()
         try: f(); r = "passed"
         except Exception as e: r = f"FAILED: {type(e).__name__}: {str(e)[:300]}"
+        if r != "passed" and not n.startswith("t9"):
+            try: lab(sensors="fake", usage="fake", quiet=1)  # don't let one failure upset the next test
+            except Exception: pass
         res[n] = r; json.dump(res, open(path, "w"), indent=1)
         print(f"{n}: {r} ({time.time() - t:.0f}s)", flush=True)
 

@@ -93,7 +93,7 @@ class Enforcer(private val context: Context) {
         remember(s.hidden + hide)
         for (a in apps) {
             val want = a.pkg in hide
-            if (!want && a.pkg !in s.hidden) continue
+            // Ask Android, not our own list: it can hide an app again when it is reinstalled.
             if (dpm.isApplicationHidden(admin, a.pkg) != want && !dpm.setApplicationHidden(admin, a.pkg, want))
                 Log.w(TAG, "Could not set hidden=$want for ${a.pkg}")
         }
