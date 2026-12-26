@@ -170,6 +170,12 @@ class CatalogTest {
         assertFalse(hide(Catalog.CHROME, false, g, browser = true))
         assertFalse(hide("org.mozilla.firefox", false, browser = true))
     }
+    @Test fun playStoreIsSuspendedNotHidden() {
+        assertFalse(hide(Catalog.PLAY, true)); assertEquals(Place.SUSPENDED, Catalog.place(AppInfo(Catalog.PLAY, "Google Play Store", system = true)))
+        assertTrue(Catalog.shouldSuspendPlay(r, true)); assertFalse(Catalog.shouldSuspendPlay(r, false))
+        assertFalse(Catalog.shouldSuspendPlay(r.copy(onlyHide = setOf("x")), true))
+        assertFalse(Catalog.shouldSuspendPlay(r.copy(visible = setOf(Catalog.PLAY)), true))
+    }
     @Test fun firstDayHidesOnlyTikTok() {
         val d = r.copy(onlyHide = FadeApp.TIKTOK.packages.toSet())
         assertTrue(hide("com.zhiliaoapp.musically", true, rules = d)); assertFalse(hide("com.twitter.android", true, rules = d))

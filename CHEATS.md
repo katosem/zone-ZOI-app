@@ -20,18 +20,20 @@
 **Still scrolling in the zone**
 8. Apps you kept: WhatsApp Channels and Status, YouTube clips that play inside WhatsApp chats, and web pages that open
    inside news apps, Maps or Claude.
-9. Safe mode, if you restart into it while out and then go home. Zone doesn't run there, so the browsers and YouTube
+9. The Play Store flashes up for a second or two before Zone closes it, and may stay open in One UI's pop-up view. Installing is
+   blocked either way.
+10. Safe mode, if you restart into it while out and then go home. Zone doesn't run there, so the browsers and YouTube
    that came with the phone stay usable. Other apps you installed don't run in safe mode.
-10. Another phone, tablet or your PC.
+11. Another phone, tablet or your PC.
 
 **Getting round the fade out**
-11. Using each app for 15 minutes a week keeps it until week 8.
-12. Similar apps under other names: TikTok Lite, Threads, YouTube Music or unofficial YouTube apps. They're hidden at home but
+12. Using each app for 15 minutes a week keeps it until week 8.
+13. Similar apps under other names: TikTok Lite, Threads, YouTube Music or unofficial YouTube apps. They're hidden at home but
     work outside. Zone may only remove the four apps you named.
-13. After a removal, websites are blocked in Chrome and other browsers are hidden, but pages opened inside other apps aren't blocked.
+14. After a removal, websites are blocked in Chrome and other browsers are hidden, but pages opened inside other apps aren't blocked.
 
 **Just waiting**
-14. Any rule can be loosened after 24 hours, and the Gone list after 7 days. That's the design.
+15. Any rule can be loosened after 24 hours, and the Gone list after 7 days. That's the design.
 
 ## These don't work
 

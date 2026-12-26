@@ -167,7 +167,7 @@ class RulesActivity : Screen() {
         heading("Hidden at home")
         for (a in listed.filter { it.pkg !in r.visible || Catalog.neverVisible(it.pkg) }) {
             if (Catalog.neverVisible(a.pkg)) text(a.label, soft = true).apply { minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL }
-            else switch(a.label, false) { Zone.request(Change.ShowApp(a.pkg)); draw() }
+            else switch(if (a.pkg == Catalog.PLAY) "${a.label} (can't be opened)" else a.label, false) { Zone.request(Change.ShowApp(a.pkg)); draw() }
         }
         (box.parent as ScrollView).post { (box.parent as ScrollView).scrollTo(0, at) }
     }
@@ -235,6 +235,7 @@ class SetupActivity : Screen() {
         group("These look like banking, health or travel", useful)
         group("Not sure about these", unsure)
         text("Always hidden: " + by[Place.HIDDEN].orEmpty().joinToString { it.label }.ifEmpty { "none" }, soft = true, top = 16)
+        if (Place.SUSPENDED in by) text("Play Store: can't be opened at home, but keeps running for your banking apps.", soft = true, top = 8)
         heading("5. Start")
         switch("First day: hide only TikTok", firstDay) { firstDay = it }
         text("After this, loosening a rule takes 24 hours.", soft = true)

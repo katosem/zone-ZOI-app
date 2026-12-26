@@ -6,9 +6,11 @@
 """
 import json, os, re, subprocess, sys, time
 ADB = os.environ.get("ADB", "/opt/android-sdk/platform-tools/adb")
+RESULTS = os.environ.get("RESULTS", "results.json")  # lets two emulators run at once, chosen with ANDROID_SERIAL
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZONE = "app.zone"
 TT, IG, X, YT = "com.zhiliaoapp.musically", "com.instagram.android", "com.twitter.android", "com.google.android.youtube"
+PLAY = "com.android.vending"
 STUDIO, CHESS, WA, BANK, GAME, FOX = "com.ss.android.tt.creator", "com.chess", "com.whatsapp", "com.example.mybank", "com.example.game", "org.mozilla.firefox"
 STAND = {"tiktok": TT, "instagram": IG, "x": X, "studio": STUDIO, "chess": CHESS, "whatsapp": WA, "bank": BANK, "game": GAME, "firefox": FOX}
 ALWAYS = ["com.android.settings", "com.google.android.dialer", "com.google.android.apps.messaging",
@@ -47,6 +49,10 @@ def seen():
     return set(re.findall(r"^\s*([\w.]+)/", out, re.M))
 def installed(p): return f"package:{p}" in sh(f"pm list packages -u --user 0 {p}", ok=False).split()
 def apk(n): return f"{ROOT}/dummy/build/outputs/apk/{n}/debug/dummy-{n}-debug.apk"
+def play():
+    """The Play Store's (hidden, suspended) state."""
+    m = re.search(r"User 0:.*?hidden=(\w+) suspended=(\w+)", sh(f"dumpsys -t 120 package {PLAY}")); check(m, "this emulator has no Play Store")
+    return m[1] == "true", m[2] == "true"
 def login(p): return "logged-in" in sh(f"run-as {p} cat shared_prefs/login.xml", ok=False)
 def limits():
     """The restrictions in force, as Android applies them."""
@@ -97,6 +103,22 @@ def t1b_arrive_location_only():
 def t1c_arrive_both():
     leave(); s = arrive(); check(s["inside"], "zone is off"); assert_home(); check(wall(), "wallpaper is not grey")
     check("no_install_apps" in limits(), "installs are not blocked")
+def on_screen(): return sh("dumpsys -t 60 activity activities | grep -m1 topResumedActivity", ok=False)
+def open_play():
+    sh("svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard"); sh(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p {PLAY}", ok=False)
+def t1d_play_store_is_blocked_but_still_works():
+    check(PLAY in seen(), "this emulator has no real Play Store, so this proves nothing")
+    leave(); open_play(); wait("the Play Store to open while out", lambda: PLAY in on_screen(), 200)
+    arrive(); wait("the open Play Store to close on arriving", lambda: PLAY not in on_screen(), 60, 1)
+    hidden, stopped = play(); check(not hidden, "the Play Store is hidden"); print("    Android allowed suspending it:", stopped)
+    for i in range(3):
+        sh("logcat -c"); open_play(); time.sleep(20); check(PLAY not in on_screen(), f"it stayed open, try {i + 1}")
+        check(stopped or "Closing the Play Store" in sh("logcat -d -s Zone"), "it never opened, so this proves nothing")
+    # Banking apps ask this service whether the phone is genuine. It must be running code, not just listed.
+    check(PLAY in sh(f"cmd package query-services --brief -a com.google.android.play.core.integrityservice.BIND_INTEGRITY_SERVICE {PLAY}"), "Play Integrity service is unreachable")
+    check(sh(f"pidof {PLAY}", ok=False), "the Play Store's background process is not running")
+    leave(); check(play() == (False, False), f"after leaving, (hidden, suspended) = {play()}")
+    open_play(); wait("the Play Store to open again", lambda: PLAY in on_screen(), 200); time.sleep(10); check(PLAY in on_screen(), "it was closed while out"); sh("input keyevent HOME")
 # ---- 2. Turning things off at home
 def t2a_wifi_off_at_home():
     arrive(); lab(wifi="off", metres=20); s = lab(skipMin=60); check(s["inside"], "zone went off"); assert_home()
@@ -113,9 +135,20 @@ def t3b_everything_comes_back():
     for p in STAND.values(): check(login(p), f"{p} lost its login")
     check("no_install_apps" not in limits(), "installs are still blocked")
 def t3c_real_minutes_are_counted():
-    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh("input keyevent WAKEUP; wm dismiss-keyguard"); sh(f"am start -W -n {X}/dummy.Main"); wait("X to be on screen", lambda: X in sh("dumpsys -t 60 activity activities | grep -m1 topResumedActivity"), 200, 1); time.sleep(60)
+    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh("input keyevent WAKEUP; wm dismiss-keyguard"); sh(f"am start -W -n {X}/dummy.Main"); wait("X to be on screen", lambda: X in on_screen(), 200, 1); time.sleep(60)
     sh("input keyevent HOME"); time.sleep(8); ms = sum(lab()["usage"].get("X", {}).values()); lab(usage="fake", quiet=1)
     print(f"    X was open for about a minute; Zone counted {ms/1000:.0f}s"); check(50_000 < ms < 150_000, f"counted {ms} ms")
+def t3d_long_session_is_counted_in_full():
+    """X stays open for 20 minutes. Zone checks throughout and is restarted halfway."""
+    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh("svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard")
+    first = sum(lab()["usage"].get("X", {}).values()); on = lambda: X in on_screen()
+    sh(f"am start -W -n {X}/dummy.Main"); wait("X to be on screen", on, 200, 1); began = time.time()
+    for i in range(1, 6):
+        time.sleep(max(0, began + i * 240 - time.time())); check(on(), "X did not stay on screen")
+        if i == 3: sh(f"run-as {ZONE} sh -c 'kill $(pidof {ZONE})'", ok=False); wait("Zone to restart", lambda: lab(quiet=1))
+        print(f"    {time.time()-began:.0f}s open, {(sum(lab()['usage'].get('X', {}).values())-first)/1000:.0f}s counted", flush=True)
+    sh("input keyevent HOME"); real = time.time() - began; time.sleep(10); ms = sum(lab()["usage"].get("X", {}).values()) - first; lab(usage="fake", quiet=1)
+    print(f"    open {real:.0f}s, counted {ms/1000:.0f}s"); check(abs(ms / 1000 - real) < 45, f"open {real:.0f}s but counted {ms/1000:.0f}s")
 # ---- 4. Restarting
 def t4a_restart_inside():
     arrive(); reboot(); assert_home(); check(state()["inside"], "zone went off")
@@ -207,17 +240,17 @@ def t8e_real_gps_untouched():  # Google geofence off, Wi-Fi off, nobody touching
 # ---- 7. Recovery. Last, because it removes Zone.
 def t9a_recovery_when_zone_works():
     arrive(); check("Everything restored" in sh(f"am broadcast --receiver-foreground -n {ZONE}/.RecoverReceiver"), "no answer")
-    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
+    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check(play() == (False, False), "the Play Store is still blocked"); check("app.zone" not in sh("dpm list-owners"), "still in control")
     time.sleep(5); adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
 def t9b_recovery_when_zone_is_broken():
     prepare(); arrive(); check(GAME not in seen(), "setup failed"); lab(damage=1)
     sh(f"am kill {ZONE}", ok=False)
     print("   ", sh(f"dpm remove-active-admin {ZONE}/.ZoneAdmin"))
-    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
+    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check(play() == (False, False), "the Play Store is still blocked"); check("app.zone" not in sh("dpm list-owners"), "still in control")
     adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
 
 def run(names):
-    path = f"{ROOT}/e2e/results.json"
+    path = f"{ROOT}/e2e/{RESULTS}"
     res = json.load(open(path)) if os.path.exists(path) else {}
     for n, f in [(n, f) for n, f in globals().items() if re.match(r"t\d", n) and callable(f)]:
         if names and not any(n.startswith(x) for x in names): continue

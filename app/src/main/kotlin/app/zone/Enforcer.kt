@@ -84,8 +84,11 @@ class Enforcer(private val context: Context) {
             .takeIf { it.flags and ApplicationInfo.FLAG_INSTALLED != 0 || dpm.isApplicationHidden(admin, pkg) }
     } catch (_: PackageManager.NameNotFoundException) { null }
 
-    /** Works out what must be hidden, then [remember]s it before touching anything. */
-    fun apply(s: State, remember: (Set<String>) -> Unit) {
+    /**
+     * Works out what must be hidden, then [remember]s it before touching anything.
+     * Returns true if Android refused to suspend the Play Store, so [PlayGuard] has to keep it closed.
+     */
+    fun apply(s: State, remember: (Set<String>) -> Unit): Boolean {
         val apps = apps(s.hidden)
         val web = if (s.fade.gone.isEmpty()) emptySet() else browsers()
         val inside = s.zone.inside && s.rules.locked
@@ -98,9 +101,12 @@ class Enforcer(private val context: Context) {
                 Log.w(TAG, "Could not set hidden=$want for ${a.pkg}")
         }
         remember(hide)
+        val stopPlay = Catalog.shouldSuspendPlay(s.rules, inside)
+        val guard = !suspendPlay(stopPlay) && stopPlay
         restrict(UserManager.DISALLOW_INSTALL_APPS, inside && s.rules.onlyHide == null)
         block(s.fade.gone.keys)
         s.fade.gone.keys.forEach(::remove)
+        return guard
     }
 
     /** The only place that uninstalls anything. It takes a [FadeApp], so nothing else can be passed in. */
@@ -113,6 +119,12 @@ class Enforcer(private val context: Context) {
             )
             pm.packageInstaller.uninstall(pkg, done.intentSender)
         }
+    }
+
+    /** Returns whether it worked. Android refuses when the Play Store is also the phone's install checker. */
+    private fun suspendPlay(on: Boolean): Boolean {
+        val now = try { dpm.isPackageSuspended(admin, Catalog.PLAY) } catch (_: PackageManager.NameNotFoundException) { return true }
+        return now == on || dpm.setPackagesSuspended(admin, arrayOf(Catalog.PLAY), on).isEmpty()
     }
 
     private fun block(gone: Set<FadeApp>) {
@@ -183,6 +195,7 @@ class Enforcer(private val context: Context) {
                 for (p in every + s?.hidden.orEmpty())
                     attempt { if (dpm.isApplicationHidden(admin, p)) dpm.setApplicationHidden(admin, p, false) }
             }
+            attempt { suspendPlay(false) }
             attempt { restrict(UserManager.DISALLOW_INSTALL_APPS, false) }
             attempt { dpm.setApplicationRestrictions(admin, Catalog.CHROME, Bundle()) }
         }

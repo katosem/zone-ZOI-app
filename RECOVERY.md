@@ -24,7 +24,8 @@ You need your computer with `adb` (Android Platform Tools) and a USB cable.
 adb shell am broadcast --receiver-foreground -n app.zone/.RecoverReceiver
 ```
 
-It should answer "Everything restored". This also restores your wallpaper. If it doesn't answer, carry on to step 2.
+It should answer "Everything restored". This also restores your wallpaper. Give it a minute.
+If it says anything else, or doesn't answer, carry on to step 2.
 
 ## 2. Take control away from Zone
 

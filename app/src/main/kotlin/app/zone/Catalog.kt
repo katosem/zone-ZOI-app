@@ -5,7 +5,7 @@ data class AppInfo(
     val news: Boolean = false, val essential: Boolean = false,
 )
 
-enum class Place { ESSENTIAL, VISIBLE, HIDDEN, NEWS_PICK, CHECK }
+enum class Place { ESSENTIAL, VISIBLE, HIDDEN, SUSPENDED, NEWS_PICK, CHECK }
 
 /** Sorts apps for the setup list. Anything not recognised is hidden and marked CHECK. */
 object Catalog {
@@ -40,7 +40,7 @@ object Catalog {
     )
 
     private val hidden = setOf(
-        "com.android.vending", "com.sec.android.app.samsungapps", "com.moodle.moodlemobile",
+        "com.sec.android.app.samsungapps", "com.moodle.moodlemobile",
         "com.leetcode", "com.android.chrome", "com.sec.android.app.sbrowser", "org.mozilla.firefox",
         "com.microsoft.emmx", "com.brave.browser", "com.opera.browser", "com.duckduckgo.mobile.android",
     )
@@ -60,6 +60,7 @@ object Catalog {
         val text = (a.pkg + " " + a.label).lowercase()
         return when {
             neverVisible(a.pkg) -> Place.HIDDEN
+            a.pkg == PLAY -> Place.SUSPENDED
             a.essential -> Place.ESSENTIAL
             a.pkg in visible -> Place.VISIBLE
             a.pkg in hidden -> Place.HIDDEN
@@ -76,7 +77,7 @@ object Catalog {
     fun shouldHide(a: AppInfo, r: Rules, f: FadeState, inside: Boolean, browser: Boolean): Boolean {
         val fade = FadeApp.of(a.pkg)
         if (fade != null && fade in f.gone) return true
-        if (a.essential || isEmergency(a.pkg)) return false
+        if (a.essential || isEmergency(a.pkg) || a.pkg == PLAY) return false
         // Once a site is blocked, only the browser that obeys the block may stay.
         if (browser && f.gone.isNotEmpty() && a.pkg != CHROME) return true
         if (!inside) return false
@@ -84,5 +85,12 @@ object Catalog {
         return a.pkg !in r.visible || neverVisible(a.pkg)
     }
 
+    /**
+     * The Play Store is never hidden. At home it's suspended or, where Android refuses that, closed by [PlayGuard].
+     * Either way banking apps can still use its background services to check that the phone is genuine.
+     */
+    fun shouldSuspendPlay(r: Rules, inside: Boolean) = inside && r.onlyHide == null && PLAY !in r.visible
+
+    const val PLAY = "com.android.vending"
     const val CHROME = "com.android.chrome"
 }

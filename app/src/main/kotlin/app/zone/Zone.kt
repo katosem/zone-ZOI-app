@@ -106,6 +106,7 @@ object Zone {
             if (failed && System.currentTimeMillis() - (crashTimes().lastOrNull() ?: 0L) >= HOUR) { crashes.delete(); failed = false }
             if (!state.rules.locked || failed) { tell(); done(); return@post }
             if (!enforcer.isOwner) { // Removed over USB. Put the wallpaper back and stop.
+                PlayGuard.set(app, false)
                 enforcer.restoreAll(state)
                 save(State())
                 tell(); done(); return@post
@@ -153,7 +154,7 @@ object Zone {
         )
         save(s)
         if (rules.home != oldHome) Fences.set(app, rules.home)
-        enforcer.apply(state) { save(state.copy(hidden = it)) }
+        PlayGuard.set(app, enforcer.apply(state) { save(state.copy(hidden = it)) })
         enforcer.grey(state.rules.grey)
         if (state.greyWallpaper != state.zone.inside && enforcer.wallpaper(state.zone.inside))
             save(state.copy(greyWallpaper = state.zone.inside))
@@ -183,6 +184,7 @@ object Zone {
 
     /** Gives everything back and hands over control of the phone. Only reachable over USB. */
     fun recover(done: () -> Unit) = handler.post {
+        PlayGuard.set(app, false)
         enforcer.restoreAll(state)
         store.save(State()); state = State()
         if (enforcer.isOwner) enforcer.giveUpOwner()

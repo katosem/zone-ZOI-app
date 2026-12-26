@@ -9,6 +9,7 @@ Hides distracting apps while you're at home, using Android's device owner mode.
   - `Usage.kt`: counts minutes, carrying open sessions from one check to the next
   - `Catalog.kt`: which apps are visible, hidden or need checking
 - `Enforcer.kt` is the only file that changes the phone. `Zone.kt` runs the checks. `Background.kt` listens for events.
+- `PlayGuard.kt` closes the Play Store at home, because Android won't let an app suspend it.
 - `app/src/lab/`: fake location and the test clock. Emulator build only.
 - `app/src/real/`: the version for the phone.
 - `dummy/`: small stand-in apps for the emulator.
@@ -16,11 +17,11 @@ Hides distracting apps while you're at home, using Android's device owner mode.
 
 ```
 ./gradlew :app:testRealDebugUnitTest      # logic tests
-./gradlew :app:assembleRealRelease        # the phone version
+./gradlew :app:assembleRealRelease        # the phone version. Needs the signing key, see SETUP.md
 ./gradlew :app:assembleLabDebug :dummy:assembleDebug
 python3 e2e/zone_e2e.py prepare           # emulator only
 python3 e2e/zone_e2e.py run
 ```
 
-The tests refuse to run on anything but an emulator. See RECOVERY.md to remove Zone, and CHEATS.md for known ways round it.
+The tests refuse to run on anything but an emulator. See SETUP.md to put Zone on the phone, RECOVERY.md to remove it, and CHEATS.md for known ways round it.
 Hanken Grotesk is used under the licence in FONT-LICENSE.txt.

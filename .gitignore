@@ -7,7 +7,7 @@ local.properties
 __pycache__/
 *.jks
 keystore.properties
-e2e/results.json
+e2e/results*.json
 *.keystore
 *.p12
 zone-signing/

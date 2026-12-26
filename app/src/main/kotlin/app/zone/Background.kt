@@ -33,7 +33,9 @@ class KeepAlive : DeviceAdminService()
 /** Listens for unlocks, Wi-Fi changes and installs. Its notification stays off because Zone never asks for permission to show one. */
 class ZoneService : Service() {
     private val events = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { Zone.check() }
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_ON) PlayGuard.wake(c.applicationContext) else Zone.check()
+        }
     }
     private val wifi = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) { Zone.check() }
@@ -46,6 +48,7 @@ class ZoneService : Service() {
             .createNotificationChannel(NotificationChannel("zone", "Zone", NotificationManager.IMPORTANCE_MIN))
         show()
         registerReceiver(events, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_EXPORTED)
+        registerReceiver(events, IntentFilter(Intent.ACTION_SCREEN_ON), RECEIVER_EXPORTED)
         registerReceiver(events, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }, RECEIVER_EXPORTED)
         getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
             NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), wifi)
