@@ -1,27 +1,92 @@
 # Zone
 
-Hides distracting apps while you're at home, using Android's device owner mode.
+A personal Android app that makes my phone boring at home. When I'm home it hides distracting apps and turns the
+wallpaper grey. When I leave, everything comes back. It's written in Kotlin and uses Android's device owner mode.
 
-- `app/src/main/kotlin/app/zone/`: the app. Start with these, which hold every decision and have no Android code in them:
-  - `ZoneLogic.kt`: when the zone turns on and off
-  - `Rules.kt`: the 24-hour and 7-day waits, and what counts as a failure
-  - `FadeOut.kt`: the eight weeks
-  - `Usage.kt`: counts minutes, carrying open sessions from one check to the next
-  - `Catalog.kt`: which apps are visible, hidden or need checking
-- `Enforcer.kt` is the only file that changes the phone. `Zone.kt` runs the checks. `Background.kt` listens for events.
-- `PlayGuard.kt` closes the Play Store at home, because Android won't let an app suspend it.
-- `app/src/lab/`: fake location and the test clock. Emulator build only.
-- `app/src/real/`: the version for the phone.
-- `dummy/`: small stand-in apps for the emulator.
-- `e2e/zone_e2e.py`: drives the emulator and runs the phone-level tests.
+**Status: not on a real phone yet.** It has only run on an Android 17 emulator. The latest changes are still going through
+the full phone-level tests. REPORT.md covers the version before them.
+
+## What it does
+
+- **Knows when I'm home** from my home Wi-Fi or being within 100 m. It ends only when I'm over 200 m away and off that Wi-Fi for two minutes.
+- **Hides distracting apps at home**, and blocks new installs. Calls, messages, Settings, banking and emergency apps stay.
+- **Closes the Play Store at home** if I open it, but leaves it running in the background for banking apps.
+- **Fades out TikTok, Instagram, X and YouTube** over eight weeks, least used first. It can never remove any other app.
+- **Makes loosening slow.** Loosening a rule takes 24 hours and the Gone list takes 7 days. Tightening is instant.
+- **Always has a way out.** A computer and a USB cable remove Zone and bring everything back. Three crashes in ten minutes do the same for the hidden apps and wallpaper.
+- **Stays private.** It has no internet access, accounts, ads or analytics.
+
+## Which file to read
+
+| File | What it's for |
+|---|---|
+| SETUP.md | Putting Zone on the phone, and undoing each step |
+| RECOVERY.md | Removing Zone over USB |
+| CHEATS.md | Every known way round it |
+| REPORT.md | Test results, and what an emulator can't prove |
+
+## How the code fits together
+
+Everything is in `app/src/main/kotlin/app/zone/`. Read it in this order. The first five make the decisions and have no Android code in them.
+
+1. `ZoneLogic.kt`: am I home or out?
+2. `Rules.kt`: the 24-hour and 7-day waits, and what counts as a failure
+3. `FadeOut.kt`: the eight weeks
+4. `Usage.kt`: counts minutes, carrying open sessions from one check to the next
+5. `Catalog.kt`: which apps are visible, hidden or need checking
+6. `Zone.kt`: runs each check, using the files above
+7. `Enforcer.kt`: hides apps, removes the four, and changes the wallpaper and phone settings
+8. `PlayGuard.kt`: closes the Play Store at home
+9. `Background.kt`: listens for Wi-Fi changes, unlocks, restarts and crossing the edge of home
+10. `PhoneEnv.kt`: reads the Wi-Fi name, location and app use
+11. `Store.kt`: saves everything in one file on the phone
+12. `Screens.kt` and `Dish.kt`: what you see
+
+Other folders:
+- `app/src/real/`: the small part only the phone version has
+- `app/src/lab/`: fake location and a test clock, for the emulator only
+- `app/src/test/`: logic tests
+- `dummy/`: stand-in apps for the emulator
+- `e2e/zone_e2e.py`: the Python script that drives the emulator
+
+## Building and testing
 
 ```
-./gradlew :app:testRealDebugUnitTest      # logic tests
-./gradlew :app:assembleRealRelease        # the phone version. Needs the signing key, see SETUP.md
-./gradlew :app:assembleLabDebug :dummy:assembleDebug
-python3 e2e/zone_e2e.py prepare           # emulator only
+./gradlew :app:testRealDebugUnitTest                   # logic tests
+./gradlew :app:assembleRealRelease                     # the phone version, needs the signing key (see SETUP.md)
+./gradlew :app:assembleLabDebug :dummy:assembleDebug   # the emulator version and stand-in apps
+python3 e2e/zone_e2e.py prepare
 python3 e2e/zone_e2e.py run
 ```
 
-The tests refuse to run on anything but an emulator. See SETUP.md to put Zone on the phone, RECOVERY.md to remove it, and CHEATS.md for known ways round it.
-Hanken Grotesk is used under the licence in FONT-LICENSE.txt.
+The Python script refuses to run on anything but an emulator. The Play Store test needs an emulator with the real Play Store.
+
+## Updates
+
+Newest first. All on 26 December 2026.
+
+**Second version (going through the full tests)**
+- Fixed: time was lost when an app stayed open across a whole check. Tested with 20, 60 and 120 minute sessions.
+- Changed: the Play Store is no longer hidden at home. Android won't allow suspending it, so Zone closes it when it's opened.
+- Added: a proper signing key, kept out of this repo. A release won't build without it.
+- Added: SETUP.md.
+- Added: phone-level tests for a real 20-minute session and for the real Play Store.
+
+**First version, fixes made while testing**
+- Emergency alerts and other emergency apps can never be hidden.
+- An app allowed back after 7 days no longer stays hidden when it's reinstalled.
+- Zone looks again if a location reading fails as I leave.
+- Arriving with Wi-Fi off is noticed more reliably, using a precise location reading near home.
+- If Google's geofence isn't available, Zone uses Android's own.
+- Zone no longer crashes without Google Play services, or freezes behind Android's crash message.
+- After stopping because of crashes, Zone tries again after an hour.
+- Switching the fade out off and on no longer restarts the eight weeks.
+- Minutes are recorded per day, not only per week.
+- Zone can be uninstalled after the first recovery step.
+
+**First version**
+- Home detection, hiding, the rules and their waits, the fade out, the grey wallpaper, the screens and USB recovery.
+
+## Licence
+
+The Hanken Grotesk font is used under the licence in FONT-LICENSE.txt.
