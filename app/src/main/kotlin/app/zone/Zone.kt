@@ -152,9 +152,14 @@ object Zone {
         enforcer.grey(state.rules.grey)
         if (state.greyWallpaper != state.zone.inside && enforcer.wallpaper(state.zone.inside))
             save(state.copy(greyWallpaper = state.zone.inside))
-        if (state.zone.leavingSince != null) again(ZoneLogic.EXIT_WAIT + 1000)
+        if (ZoneLogic.lookAgain(state.zone, r) && retries < 5) {
+            if (state.zone.leavingSince == null) retries++ // no clear position, so don't keep trying for ever
+            again(ZoneLogic.EXIT_WAIT + 1000)
+        } else if (!ZoneLogic.lookAgain(state.zone, r)) retries = 0
         tell()
     }
+
+    private var retries = 0
 
     private fun again(ms: Long) {
         handler.removeCallbacksAndMessages(LEAVING)

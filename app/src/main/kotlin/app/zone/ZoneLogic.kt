@@ -16,6 +16,10 @@ object ZoneLogic {
     const val EXIT_M = 200.0
     const val EXIT_WAIT = 2 * MINUTE
 
+    /** Home Wi-Fi is gone and I'm not clearly at home, so I may be leaving. */
+    fun lookAgain(s: ZoneState, r: Reading) =
+        s.inside && r.onHomeWifi == false && (r.metres == null || r.metres > ENTER_M)
+
     fun step(s: ZoneState, r: Reading, now: Long): ZoneState {
         val near = r.metres != null && r.metres <= ENTER_M
         if (r.onHomeWifi == true || near) return ZoneState(true)

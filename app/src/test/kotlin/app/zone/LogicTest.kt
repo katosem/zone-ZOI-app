@@ -33,6 +33,11 @@ class ZoneLogicTest {
         s = ZoneLogic.step(s, r(false, 300.0), 2 * MINUTE)
         assertTrue(ZoneLogic.step(s, r(false, 300.0), 3 * MINUTE).inside)
     }
+    @Test fun looksAgainOnlyWhenPossiblyLeaving() {
+        assertTrue(ZoneLogic.lookAgain(home, r(false, null))); assertTrue(ZoneLogic.lookAgain(home, r(false, 150.0)))
+        assertFalse(ZoneLogic.lookAgain(home, r(false, 20.0))); assertFalse(ZoneLogic.lookAgain(home, r(true, null)))
+        assertFalse(ZoneLogic.lookAgain(out, r(false, null)))
+    }
     private fun run(start: ZoneState, r: Reading): ZoneState {
         var s = start
         for (m in 0..60) s = ZoneLogic.step(s, r, m * MINUTE)

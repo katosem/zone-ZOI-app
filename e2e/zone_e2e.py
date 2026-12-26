@@ -82,7 +82,7 @@ def prepare():
     for n, p in STAND.items():
         if f"package:{p}\n" not in have + "\n": adb("install", "-r", "-t", apk(n), t=600); print("installed", n, flush=True)
     for p in STAND.values():
-        if not login(p): sh(f"am start -W -n {p}/dummy.Main", ok=False); print("opened", p, flush=True)
+        if not login(p): sh(f"am start -W -n {p}/dummy.Main", ok=False); wait(f"{p} to save its login", lambda: login(p), 300); print("opened", p, flush=True)
     if f"package:{ZONE}\n" not in have + "\n": adb("install", "-r", "-t", f"{ROOT}/app/build/outputs/apk/lab/debug/app-lab-debug.apk", t=600)
     if ZONE not in sh("dpm list-owners"): print(sh(f"dpm set-device-owner {ZONE}/.ZoneAdmin"))
     sh(f"appops set {ZONE} GET_USAGE_STATS allow"); sh(f"pm grant {ZONE} android.permission.WRITE_SECURE_SETTINGS")
@@ -113,7 +113,7 @@ def t3b_everything_comes_back():
     for p in STAND.values(): check(login(p), f"{p} lost its login")
     check("no_install_apps" not in limits(), "installs are still blocked")
 def t3c_real_minutes_are_counted():
-    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh(f"am start -W -n {X}/dummy.Main"); time.sleep(60)
+    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh(f"am start -W -n {X}/dummy.Main"); wait("X to be on screen", lambda: X in sh("dumpsys -t 60 activity activities | grep -m1 topResumedActivity"), 200, 1); time.sleep(60)
     sh("input keyevent HOME"); time.sleep(8); ms = sum(lab()["usage"].get("X", {}).values()); lab(usage="fake", quiet=1)
     print(f"    X was open for about a minute; Zone counted {ms/1000:.0f}s"); check(50_000 < ms < 150_000, f"counted {ms} ms")
 # ---- 4. Restarting
