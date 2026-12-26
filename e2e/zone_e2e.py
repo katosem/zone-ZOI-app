@@ -90,6 +90,7 @@ def prepare():
     for p in STAND.values():
         if not login(p): sh(f"am start -W -n {p}/dummy.Main", ok=False); wait(f"{p} to save its login", lambda: login(p), 300); print("opened", p, flush=True)
     if f"package:{ZONE}\n" not in have + "\n": adb("install", "-r", "-t", f"{ROOT}/app/build/outputs/apk/lab/debug/app-lab-debug.apk", t=600)
+    sh(f"cmd package compile -m speed -f {ZONE}", ok=False)  # a phone does this in the background
     if ZONE not in sh("dpm list-owners"): print(sh(f"dpm set-device-owner {ZONE}/.ZoneAdmin"))
     sh(f"appops set {ZONE} GET_USAGE_STATS allow"); sh(f"pm grant {ZONE} android.permission.WRITE_SECURE_SETTINGS")
     lab(wifi="off", metres=5000)
@@ -239,6 +240,7 @@ def t8e_real_gps_untouched():  # Google geofence off, Wi-Fi off, nobody touching
     lab(sensors="fake", wifi="off", metres=900, quiet=1); leave()
 # ---- 7. Recovery. Last, because it removes Zone.
 def t9a_recovery_when_zone_works():
+    sh("pm disable-user --user 0 com.google.android.gms")  # only the two tests above need it, and it slows the emulator down
     arrive(); check("Everything restored" in sh(f"am broadcast --receiver-foreground -n {ZONE}/.RecoverReceiver"), "no answer")
     v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check(play() == (False, False), "the Play Store is still blocked"); check("app.zone" not in sh("dpm list-owners"), "still in control")
     time.sleep(5); adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
