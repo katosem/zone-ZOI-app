@@ -195,6 +195,7 @@ class Enforcer(private val context: Context) {
         for (k in listOf(UserManager.DISALLOW_CONFIG_LOCATION, UserManager.DISALLOW_CONFIG_DATE_TIME, UserManager.DISALLOW_ADD_USER))
             dpm.clearUserRestriction(admin, k)
         dpm.clearDeviceOwnerApp(context.packageName)
+        if (dpm.isAdminActive(admin)) dpm.removeActiveAdmin(admin) // otherwise Zone cannot be uninstalled
     }
 
     companion object {

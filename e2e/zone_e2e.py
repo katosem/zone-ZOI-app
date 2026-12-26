@@ -112,6 +112,10 @@ def t3b_everything_comes_back():
     check(not s["hidden"], f"still hidden: {s['hidden']}"); check(not wall(), "wallpaper is still grey"); check(a != wall_id(), "wallpaper did not change")
     for p in STAND.values(): check(login(p), f"{p} lost its login")
     check("no_install_apps" not in limits(), "installs are still blocked")
+def t3c_real_minutes_are_counted():
+    leave(); lab(fadeSwitch="on"); lab(usage="real", quiet=1); lab(); sh(f"am start -W -n {X}/dummy.Main"); time.sleep(60)
+    sh("input keyevent HOME"); time.sleep(8); ms = sum(lab()["usage"].get("X", {}).values()); lab(usage="fake", quiet=1)
+    print(f"    X was open for about a minute; Zone counted {ms/1000:.0f}s"); check(50_000 < ms < 150_000, f"counted {ms} ms")
 # ---- 4. Restarting
 def t4a_restart_inside():
     arrive(); reboot(); assert_home(); check(state()["inside"], "zone went off")
@@ -184,22 +188,23 @@ def t8c_cannot_disable_zone():
     check(installed(ZONE) and state()["inside"], "Zone was knocked out"); assert_home(extra_gone=(IG, X, TT))
 # ---- Real emulator Wi-Fi and GPS. Zone must notice by itself: these only read its state.
 def geo(lat): adb("emu", "geo", "fix", "-0.12", str(lat))
-def inside(want, secs=600): return wait(f"inside={want}", lambda: (lambda s: s and s["inside"] == want)(lab(quiet=1)), secs, 10)
+def inside(want, lat, secs=600):
+    # The emulator only sends a position when told to, so keep telling it.
+    return wait(f"inside={want}", lambda: geo(lat) or (lambda s: s and s["inside"] == want)(lab(quiet=1)), secs, 1)
 def t8d_real_wifi_and_gps():
-    sh("pm enable com.google.android.gms"); leave(); sh("svc wifi disable"); geo(51.6); time.sleep(20)
-    lab(sensors="real", quiet=1); t = time.time(); sh("svc wifi enable"); inside(True); print(f"    joined by real Wi-Fi after {time.time()-t:.0f}s")
+    sh("pm enable com.google.android.gms"); leave(); sh("svc wifi disable"); geo(51.6)
+    lab(sensors="real", quiet=1); t = time.time(); sh("svc wifi enable; sleep 10; cmd wifi start-scan; sleep 8; cmd wifi connect-network AndroidWifi open"); inside(True, 51.6); print(f"    joined by real Wi-Fi after {time.time()-t:.0f}s")
     lab(); s = state(); print("    wifi", s.get("wifi"), "metres", s.get("metres")); check(s.get("wifi") is True, "did not read the Wi-Fi name")
-    geo(51.6); t = time.time(); sh("svc wifi disable"); inside(False, 900); print(f"    left on its own after {time.time()-t:.0f}s")
-def t8e_real_gps_unlock():
-    sh("svc wifi disable"); geo(51.6); lab(sensors="real", quiet=1); lab(); check(not state()["inside"], "already inside")
-    geo(51.5); t = time.time(); sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP; wm dismiss-keyguard")
-    inside(True, 900); s = state(); print(f"    arrived by GPS alone after {time.time()-t:.0f}s, {s.get('metres')} m, wifi {s.get('wifi')}")
+    geo(51.6); t = time.time(); sh("svc wifi disable"); inside(False, 51.6, 900); print(f"    left on its own after {time.time()-t:.0f}s")
+def t8e_real_gps_untouched():
+    sh("svc wifi disable"); geo(51.6); lab(sensors="real", quiet=1); check(not state()["inside"], "already inside")
+    geo(51.5); t = time.time(); inside(True, 51.5, 900); s = state(); print(f"    arrived by GPS alone after {time.time()-t:.0f}s, {s.get('metres')} m, wifi {s.get('wifi')}")
     lab(sensors="fake", wifi="off", metres=900, quiet=1); leave()
 # ---- 7. Recovery. Last, because it removes Zone.
 def t9a_recovery_when_zone_works():
     arrive(); check("Everything restored" in sh(f"am broadcast --receiver-foreground -n {ZONE}/.RecoverReceiver"), "no answer")
     v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
-    adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
+    time.sleep(5); adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
 def t9b_recovery_when_zone_is_broken():
     prepare(); arrive(); check(GAME not in seen(), "setup failed"); lab(damage=1)
     sh(f"am kill {ZONE}", ok=False)
