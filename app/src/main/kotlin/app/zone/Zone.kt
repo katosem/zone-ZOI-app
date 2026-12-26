@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import java.io.File
@@ -37,10 +38,11 @@ object Zone {
         crashes = File(app.filesDir, "crashes")
         enforcer = Enforcer(app)
         store = Store(app)
-        val before = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+        Thread.setDefaultUncaughtExceptionHandler { _, e ->
+            Log.e(Enforcer.TAG, "Zone crashed", e)
             try { onCrash() } catch (x: Throwable) { Log.e(Enforcer.TAG, "Crash handler failed", x) }
-            before?.uncaughtException(t, e)
+            // Not passed on: Android's crash dialog would hold Zone frozen until someone closed it.
+            Process.killProcess(Process.myPid())
         }
         handler = Handler(HandlerThread("zone").apply { start() }.looper)
         env = makeEnv(app, handler)

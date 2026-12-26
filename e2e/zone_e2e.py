@@ -48,6 +48,11 @@ def seen():
 def installed(p): return f"package:{p}" in sh(f"pm list packages -u --user 0 {p}", ok=False).split()
 def apk(n): return f"{ROOT}/dummy/build/outputs/apk/{n}/debug/dummy-{n}-debug.apk"
 def login(p): return "logged-in" in sh(f"run-as {p} cat shared_prefs/login.xml", ok=False)
+def limits():
+    """The restrictions in force, as Android applies them."""
+    m = re.search(r"Effective restrictions:(.*?)UserProperties", sh("dumpsys user"), re.S); v = set(m[1].split())
+    check(not v & {"no_factory_reset", "no_debugging_features", "no_outgoing_calls", "no_safe_boot"}, f"unsafe restriction: {v}")
+    return v
 def wall(): return state()["greyWallpaper"]
 def wall_id():
     m = re.search(r"System wallpaper state:.*?id=(\d+)", sh("dumpsys wallpaper"), re.S); return m and m[1]
@@ -69,7 +74,8 @@ def assert_out(gone=()):
 def booted(): return sh("getprop sys.boot_completed", ok=False) == "1"
 def reboot():
     adb("reboot"); time.sleep(20); adb("wait-for-device", t=900)
-    wait("boot", booted, 1500, 10); wait("Zone after boot", lambda: lab(quiet=1), 400)
+    adb("root", ok=False); time.sleep(3); adb("wait-for-device", t=300); sh("setprop ro.hw_timeout_multiplier 30", ok=False)
+    wait("boot", booted, 2400, 10); wait("Zone after boot", lambda: lab(quiet=1), 400)
 
 def prepare():
     have = sh("pm list packages")  # can be resumed on a slow emulator
@@ -90,7 +96,7 @@ def t1b_arrive_location_only():
     leave(); s = lab(wifi="off", metres=80); check(s["inside"], "zone is off"); assert_home()
 def t1c_arrive_both():
     leave(); s = arrive(); check(s["inside"], "zone is off"); assert_home(); check(wall(), "wallpaper is not grey")
-    check("no_install_apps" in sh("dumpsys user"), "installs are not blocked")
+    check("no_install_apps" in limits(), "installs are not blocked")
 # ---- 2. Turning things off at home
 def t2a_wifi_off_at_home():
     arrive(); lab(wifi="off", metres=20); s = lab(skipMin=60); check(s["inside"], "zone went off"); assert_home()
@@ -105,7 +111,7 @@ def t3b_everything_comes_back():
     arrive(); a = wall_id(); s = leave(); check(not s["inside"], "zone stayed on"); assert_out()
     check(not s["hidden"], f"still hidden: {s['hidden']}"); check(not wall(), "wallpaper is still grey"); check(a != wall_id(), "wallpaper did not change")
     for p in STAND.values(): check(login(p), f"{p} lost its login")
-    check("no_install_apps" not in sh("dumpsys user"), "installs are still blocked")
+    check("no_install_apps" not in limits(), "installs are still blocked")
 # ---- 4. Restarting
 def t4a_restart_inside():
     arrive(); reboot(); assert_home(); check(state()["inside"], "zone went off")
@@ -122,7 +128,7 @@ def t7b_three_crashes_restore():
         crash(); s = wait("Zone to restart", lambda: lab(quiet=1))
         if s["failed"]: break
     check(s["failed"], "zone did not give up"); assert_out(); check(not wall(), "wallpaper is still grey")
-    check("no_install_apps" not in sh("dumpsys user"), "installs are still blocked")
+    check("no_install_apps" not in limits(), "installs are still blocked")
     sh(f"run-as {ZONE} rm files/crashes"); sh(f"run-as {ZONE} sh -c 'kill $(pidof {ZONE})'", ok=False)
     wait("Zone to re-arm", lambda: (lambda s: s and not s["failed"])(lab(quiet=1)))
 # ---- 5 and 6. The eight weeks
