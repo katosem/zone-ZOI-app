@@ -13,6 +13,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -43,7 +44,7 @@ class ZoneService : Service() {
         super.onCreate()
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("zone", "Zone", NotificationManager.IMPORTANCE_MIN))
-        startForeground(1, Notification.Builder(this, "zone").setSmallIcon(R.drawable.icon).build())
+        show()
         registerReceiver(events, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_EXPORTED)
         registerReceiver(events, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }, RECEIVER_EXPORTED)
         getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
@@ -55,7 +56,14 @@ class ZoneService : Service() {
         Fences.set(this, Zone.state.rules.home)
         Zone.check()
     }
-    override fun onStartCommand(i: Intent?, flags: Int, id: Int) = START_STICKY
+    private fun show() {
+        // The location type lets checks read the position while Zone isn't on screen.
+        val located = checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == 0
+        startForeground(1, Notification.Builder(this, "zone").setSmallIcon(R.drawable.icon).build(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED or if (located) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+    }
+    /** Runs again when setup finishes, by which time location is allowed. */
+    override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int { show(); return START_STICKY }
     override fun onDestroy() {
         unregisterReceiver(events)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(wifi)
@@ -110,7 +118,8 @@ object Fences {
         LocationServices.getGeofencingClient(c).addGeofences(request, i)
             .addOnSuccessListener { builtIn(c, null) }
             .addOnFailureListener {
-                // Happens when Google's Location Accuracy setting is off. Android's own alerts still work.
+                // Happens when Google's Location Accuracy setting is off. Android's own alerts look only every
+                // 30 minutes, so arriving is then mostly caught by unlocking, Wi-Fi or the 15-minute check.
                 Log.w(Enforcer.TAG, "Google geofence refused (${it.message}); using Android's proximity alerts")
                 builtIn(c, home)
             }

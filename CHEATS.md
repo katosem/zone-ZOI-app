@@ -13,28 +13,29 @@
    or a location comes through.
 5. Turn Wi-Fi off and use a fake location app before you get home. Zone ignores fake locations, so your location
    counts as unknown and the zone stays off. Home Wi-Fi still turns it on.
-6. Setting home in the wrong place during setup.
+6. Turn off both Wi-Fi and Google's Location Accuracy setting, then get home without locking your phone. Zone then only checks
+   about every 15 to 30 minutes, or as soon as you next unlock.
+7. Setting home in the wrong place during setup.
 
 **Still scrolling in the zone**
-7. Apps you kept: WhatsApp Channels and Status, YouTube clips that play inside WhatsApp chats, and web pages that open
+8. Apps you kept: WhatsApp Channels and Status, YouTube clips that play inside WhatsApp chats, and web pages that open
    inside news apps, Maps or Claude.
-8. Safe mode, if you restart into it while out and then go home. Zone doesn't run there, so the browsers and YouTube
+9. Safe mode, if you restart into it while out and then go home. Zone doesn't run there, so the browsers and YouTube
    that came with the phone stay usable. Other apps you installed don't run in safe mode.
-9. Another phone, tablet or your PC.
+10. Another phone, tablet or your PC.
 
 **Getting round the fade out**
-10. Using each app for 15 minutes a week keeps it until week 8.
-11. Similar apps under other names: TikTok Lite, Threads, YouTube Music or unofficial YouTube apps. They're hidden at home but
+11. Using each app for 15 minutes a week keeps it until week 8.
+12. Similar apps under other names: TikTok Lite, Threads, YouTube Music or unofficial YouTube apps. They're hidden at home but
     work outside. Zone may only remove the four apps you named.
-12. After a removal, websites are blocked in Chrome and other browsers are hidden, but pages opened inside other apps aren't blocked.
+13. After a removal, websites are blocked in Chrome and other browsers are hidden, but pages opened inside other apps aren't blocked.
 
 **Just waiting**
-13. Any rule can be loosened after 24 hours, and the Gone list after 7 days. That's the design.
+14. Any rule can be loosened after 24 hours, and the Gone list after 7 days. That's the design.
 
 ## These don't work
 
 - Turning Wi-Fi or location off once you're home. Zone also switches location back on.
-- Turning off Google's Location Accuracy setting. Zone falls back to Android's own alerts.
 - Force-stopping, disabling, clearing or uninstalling Zone.
 - Changing the date or time.
 - Installing an app at home, even over USB.

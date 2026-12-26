@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
@@ -31,7 +32,7 @@
         </activity>
         <activity android:name=".SetupActivity" />
         <activity android:name=".RulesActivity" />
-        <service android:name=".ZoneService" android:foregroundServiceType="systemExempted" />
+        <service android:name=".ZoneService" android:foregroundServiceType="systemExempted|location" />
         <service android:name=".KeepAlive" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
             <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_SERVICE" /></intent-filter>
         </service>

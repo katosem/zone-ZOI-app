@@ -93,6 +93,7 @@ object Zone {
         if (!enforcer.isOwner || state.rules.home == null || !enforcer.picked.exists()) return@post
         enforcer.lockDown()
         save(state.copy(rules = state.rules.copy(locked = true), usageCursor = env.now()))
+        ZoneService.start(app)
         Fences.set(app, state.rules.home)
         check()
     }

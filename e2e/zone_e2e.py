@@ -176,13 +176,16 @@ def t8_key():
     lab(skipMin=61); check(GAME in seen(), "not shown after 24 hours"); lab(hide=GAME); check(GAME not in seen(), "not hidden at once")
     lab(show=GAME); lab(cancel=1); lab(skipMin=1500); check(GAME not in seen(), "cancel did not work")
 def t8b_first_day_hides_only_tiktok():
-    lab(cancel=1); lab(hide=GAME)
-    adb("install", "-r", "-t", apk("tiktok"), ok=False)
-    lab(fadeSwitch="off"); leave(); lab(ungone="TIKTOK"); lab(skipMin=7 * 1440 + 1); adb("install", "-r", "-t", apk("tiktok"))
-    before = seen(); lab(only=TT); lab(skipMin=1441); arrive(); check(before - seen() == {TT}, f"hidden: {before - seen()}")
+    lab(cancel=1); lab(hide=GAME); leave()
+    if "TIKTOK" in state()["gone"]: lab(ungone="TIKTOK"); lab(skipMin=7 * 1440 + 1)
+    if state()["fadeOn"]: lab(fadeSwitch="off"); lab(skipMin=1441)
+    if not installed(TT): print("    install:", adb("install", "-r", "-t", apk("tiktok"), ok=False).splitlines()[-1])
+    before = wait("TikTok to be launchable", lambda: (lambda v: TT in v and v)(seen()), 60)
+    lab(only=TT); lab(skipMin=1441); s = arrive(); hid = before - seen()
+    check(hid == {TT}, f"hidden: {hid}, inside {s and s['inside']}, ledger {s and s['hidden']}")
     check("no_install_apps" not in limits(), "installs are blocked"); lab(only="off"); check(GAME not in seen(), "full rules did not start at once"); leave()
 def t8c_cannot_disable_zone():
-    lab(cancel=1); lab(hide=GAME); arrive()
+    lab(cancel=1); lab(only="off"); lab(hide=GAME); arrive()
     for c in (f"pm clear {ZONE}", f"pm disable-user --user 0 {ZONE}", f"pm uninstall --user 0 {ZONE}", f"pm uninstall {ZONE}"): print("   ", c, "->", sh(c, ok=False).splitlines()[0][:110])
     sh(f"am force-stop {ZONE}", ok=False); time.sleep(15)
     check(installed(ZONE) and state()["inside"], "Zone was knocked out"); assert_home(extra_gone=(IG, X, TT))
@@ -196,9 +199,9 @@ def t8d_real_wifi_and_gps():
     lab(sensors="real", quiet=1); t = time.time(); sh("svc wifi enable; sleep 10; cmd wifi start-scan; sleep 8; cmd wifi connect-network AndroidWifi open"); inside(True, 51.6); print(f"    joined by real Wi-Fi after {time.time()-t:.0f}s")
     lab(); s = state(); print("    wifi", s.get("wifi"), "metres", s.get("metres")); check(s.get("wifi") is True, "did not read the Wi-Fi name")
     geo(51.6); t = time.time(); sh("svc wifi disable"); inside(False, 51.6, 900); print(f"    left on its own after {time.time()-t:.0f}s")
-def t8e_real_gps_untouched():
+def t8e_real_gps_untouched():  # Google geofence off, Wi-Fi off, nobody touching the phone: the slowest case
     sh("svc wifi disable"); geo(51.6); lab(sensors="real", quiet=1); check(not state()["inside"], "already inside")
-    geo(51.5); t = time.time(); inside(True, 51.5, 900); s = state(); print(f"    arrived by GPS alone after {time.time()-t:.0f}s, {s.get('metres')} m, wifi {s.get('wifi')}")
+    geo(51.5); t = time.time(); inside(True, 51.5, 2400); s = state(); print(f"    arrived by GPS alone after {time.time()-t:.0f}s, {s.get('metres')} m, wifi {s.get('wifi')}")
     lab(sensors="fake", wifi="off", metres=900, quiet=1); leave()
 # ---- 7. Recovery. Last, because it removes Zone.
 def t9a_recovery_when_zone_works():
