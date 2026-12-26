@@ -71,6 +71,12 @@ class FadeLogicTest {
         for (a in FadeApp.entries) for (w in 1..2) s = use(s, a, w, 15)
         assertTrue(through(s, 3).gone.isEmpty())
     }
+    @Test fun minutesAreKeptPerDayAndAddUpOverTheWeek() {
+        var s = began
+        for (d in 0..13) s = FadeLogic.addUsage(s, FadeApp.X, 3 * MINUTE, d * DAY + HOUR)
+        assertEquals(14, s.usage[FadeApp.X]!!.size)
+        assertFalse(FadeApp.X in through(s, 3).gone)
+    }
     @Test fun heavyUseStillEndsAtWeekEight() {
         var s = began
         for (a in FadeApp.entries) for (w in 1..8) s = use(s, a, w, 300)

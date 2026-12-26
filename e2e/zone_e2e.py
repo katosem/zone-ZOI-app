@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Phone-level tests. Emulator only: refuses to touch a real device.
+
+  python3 e2e/zone_e2e.py prepare            install stand-ins and Zone, make it device owner
+  python3 e2e/zone_e2e.py run [name ...]     run tests, in order; results go to e2e/results.json
+"""
+import json, os, re, subprocess, sys, time
+ADB = os.environ.get("ADB", "/opt/android-sdk/platform-tools/adb")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ZONE = "app.zone"
+TT, IG, X, YT = "com.zhiliaoapp.musically", "com.instagram.android", "com.twitter.android", "com.google.android.youtube"
+STUDIO, CHESS, WA, BANK, GAME, FOX = "com.ss.android.tt.creator", "com.chess", "com.whatsapp", "com.example.mybank", "com.example.game", "org.mozilla.firefox"
+STAND = {"tiktok": TT, "instagram": IG, "x": X, "studio": STUDIO, "chess": CHESS, "whatsapp": WA, "bank": BANK, "game": GAME, "firefox": FOX}
+KEEP = [CHESS, WA, BANK]
+HIDE = [TT, IG, X, STUDIO, GAME, FOX]
+
+def adb(*a, t=300, ok=True):
+    r = subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t)
+    out = (r.stdout + r.stderr).strip()
+    if ok and r.returncode: raise RuntimeError(f"adb {' '.join(a)}: {out[:400]}")
+    return out
+def sh(c, **k): return adb("shell", c, **k)
+
+def wait(what, f, secs=240, every=4):
+    end = time.time() + secs
+    while True:
+        try: v = f()
+        except Exception as e: v = None; err = e
+        if v: return v
+        if time.time() > end: raise AssertionError(f"timed out waiting for: {what}")
+        time.sleep(every)
+
+def lab(**k):
+    """Send a command to the lab build and get its state back."""
+    args = " ".join(f"--es {a} '{v}'" for a, v in k.items())
+    out = sh(f"am broadcast --receiver-foreground -n {ZONE}/.LabReceiver {args}")
+    m = re.search(r'data="STATE(\{.*\})\|failed=(\w+)"', out, re.S)
+    if not m: return None
+    s = json.loads(m[1]); s["failed"] = m[2] == "true"; return s
+def state(): return wait("Zone to answer", lambda: lab(quiet=1))
+
+def seen():
+    """Apps a person could launch right now."""
+    out = sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
+    return set(re.findall(r"^\s*([\w.]+)/", out, re.M))
+def installed(p): return f"package:{p}" in sh(f"pm list packages -u --user 0 {p}", ok=False).split()
+def apk(n): return f"{ROOT}/dummy/build/outputs/apk/{n}/debug/dummy-{n}-debug.apk"
+def login(p): return "logged-in" in sh(f"run-as {p} cat shared_prefs/login.xml", ok=False)
+def wall(): return state()["greyWallpaper"]
+def wall_id():
+    m = re.search(r"System wallpaper state:.*?id=(\d+)", sh("dumpsys wallpaper"), re.S); return m and m[1]
+
+def arrive(): return lab(wifi="home", metres=5)
+def leave():
+    lab(wifi="off", metres=500); return lab(wifi="off", metres=500, skipMin=3)
+def check(c, msg):
+    if not c: raise AssertionError(msg)
+def assert_home(extra_gone=()):
+    v = seen()
+    for p in HIDE:
+        if p not in extra_gone: check(p not in v, f"{p} is visible at home")
+    for p in KEEP + ["com.android.settings", ZONE]: check(p in v, f"{p} is missing at home")
+def assert_out(gone=()):
+    v = seen()
+    for p in KEEP + [STUDIO, GAME] + [q for q in (TT, IG, X) if q not in gone]: check(p in v, f"{p} did not come back")
+def booted(): return sh("getprop sys.boot_completed", ok=False) == "1"
+def reboot():
+    adb("reboot"); time.sleep(20); adb("wait-for-device", t=900)
+    wait("boot", booted, 1500, 10); wait("Zone after boot", lambda: lab(quiet=1), 400)
+
+def prepare():
+    for n in STAND: adb("install", "-r", "-t", apk(n))
+    for p in STAND.values(): sh(f"am start -W -n {p}/dummy.Main", ok=False)
+    adb("install", "-r", "-t", f"{ROOT}/app/build/outputs/apk/lab/debug/app-lab-debug.apk")
+    print(sh(f"dpm set-device-owner {ZONE}/.ZoneAdmin"))
+    sh(f"appops set {ZONE} GET_USAGE_STATS allow"); sh(f"pm grant {ZONE} android.permission.WRITE_SECURE_SETTINGS")
+    lab(wifi="off", metres=5000)
+    s = lab(setup=",".join(KEEP)); time.sleep(5); print(state())
+
+# ---- 1. Arriving
+def t1a_arrive_wifi_only():
+    leave(); assert_out(); s = lab(wifi="home", metres="unknown"); check(s["inside"], "zone is off"); assert_home()
+def t1b_arrive_location_only():
+    leave(); s = lab(wifi="off", metres=80); check(s["inside"], "zone is off"); assert_home()
+def t1c_arrive_both():
+    leave(); s = arrive(); check(s["inside"], "zone is off"); assert_home(); check(wall(), "wallpaper is not grey")
+    check("no_install_apps" in sh("dumpsys user"), "installs are not blocked")
+# ---- 2. Turning things off at home
+def t2a_wifi_off_at_home():
+    arrive(); lab(wifi="off", metres=20); s = lab(skipMin=60); check(s["inside"], "zone went off"); assert_home()
+def t2b_location_off_at_home():
+    arrive(); sh("cmd location set-location-enabled false"); s = lab(wifi="off", metres="unknown", skipMin=60)
+    check(s["inside"], "zone went off"); assert_home()
+    check(sh("cmd location is-location-enabled") == "true", "location was not switched back on")
+# ---- 3. Leaving
+def t3a_leaving_waits_two_minutes():
+    arrive(); s = lab(wifi="off", metres=500); check(s["inside"], "left at once"); assert_home()
+def t3b_everything_comes_back():
+    arrive(); a = wall_id(); s = leave(); check(not s["inside"], "zone stayed on"); assert_out()
+    check(not s["hidden"], f"still hidden: {s['hidden']}"); check(not wall(), "wallpaper is still grey"); check(a != wall_id(), "wallpaper did not change")
+    for p in STAND.values(): check(login(p), f"{p} lost its login")
+    check("no_install_apps" not in sh("dumpsys user"), "installs are still blocked")
+# ---- 4. Restarting
+def t4a_restart_inside():
+    arrive(); reboot(); assert_home(); check(state()["inside"], "zone went off")
+def t4b_restart_outside():
+    leave(); reboot(); assert_out(); check(not state()["inside"], "zone came on")
+# ---- 7. Failing
+def crash():
+    lab(crash=1); time.sleep(8)
+def t7a_one_crash_keeps_zone():
+    arrive(); crash(); s = wait("Zone to restart", lambda: lab(quiet=1)); check(not s["failed"] and s["inside"], "zone gave up after one crash"); assert_home()
+def t7b_three_crashes_restore():
+    arrive()
+    for _ in range(3):
+        crash(); s = wait("Zone to restart", lambda: lab(quiet=1))
+        if s["failed"]: break
+    check(s["failed"], "zone did not give up"); assert_out(); check(not wall(), "wallpaper is still grey")
+    check("no_install_apps" not in sh("dumpsys user"), "installs are still blocked")
+    sh(f"run-as {ZONE} rm files/crashes"); sh(f"run-as {ZONE} sh -c 'kill $(pidof {ZONE})'", ok=False)
+    wait("Zone to re-arm", lambda: (lambda s: s and not s["failed"])(lab(quiet=1)))
+# ---- 5 and 6. The eight weeks
+def t5_fade_out():
+    leave(); lab(fadeSwitch="on"); before = {p for p in seen()}; order = []
+    has_yt = YT in before
+    def gone(): return list(state()["gone"])
+    # Real use in real apps would take weeks, so minutes are fed in. X is used least, then TikTok.
+    use = {"X": 1, "TIKTOK": 5, "INSTAGRAM": 10, "YOUTUBE": 200}
+    for week in range(1, 9):
+        g = gone()
+        if week <= 2: check(not g, f"{g} removed in week {week}")
+        if week == 3:
+            check(g == ["X"], f"week 3: {g}"); wait("X to be uninstalled", lambda: not installed(X), 60)
+            check(TT in seen() and IG in seen(), "more than one went")
+            check(FOX not in seen(), "Firefox could still open x.com")
+            adb("install", "-r", "-t", apk("x")); lab(); wait("reinstalled X to go", lambda: not installed(X), 90)
+        if week == 4: check(set(g) == {"X", "TIKTOK"}, f"week 4: {g}"); wait("TikTok", lambda: not installed(TT), 60)
+        if week == 5: check(set(g) == {"X", "TIKTOK", "INSTAGRAM"}, f"week 5: {g}")
+        if week in (6, 7): check("YOUTUBE" not in g, f"YouTube went early, week {week}")
+        if week == 8: check(len(g) == 4, f"week 8: {g}")
+        if week < 8:
+            lab(use=",".join(f"{a}={m}" for a, m in use.items() if a not in g)); lab(skipMin=7 * 1440)
+    wait("Instagram", lambda: not installed(IG), 60)
+    if has_yt: check(YT not in seen(), "built-in YouTube is still visible"); check(installed(YT), "built-in YouTube should be hidden, not removed")
+    after = seen()
+    # 6. Nothing else was ever removed.
+    for p in before - {X, TT, IG}: check(installed(p), f"{p} was removed")
+    check(before - after <= {X, TT, IG, YT, FOX, "org.chromium.webview_shell"}, f"unexpectedly missing: {before - after}")
+def t5b_ungone_takes_seven_days():
+    lab(ungone="X"); check("X" in lab(skipMin=6 * 1440)["gone"], "came off early")
+    check("X" not in lab(skipMin=1441)["gone"], "never came off")
+    adb("install", "-r", "-t", apk("x")); lab(); time.sleep(5); check(installed(X), "removed again after coming off the list")
+# ---- Rules
+def t8_key():
+    arrive(); lab(show=GAME); check(GAME not in seen(), "shown at once"); lab(skipMin=23 * 60); check(GAME not in seen(), "shown early")
+    lab(skipMin=61); check(GAME in seen(), "not shown after 24 hours"); lab(hide=GAME); check(GAME not in seen(), "not hidden at once")
+    lab(show=GAME); lab(cancel=1); lab(skipMin=1500); check(GAME not in seen(), "cancel did not work")
+# ---- 7. Recovery. Last, because it removes Zone.
+def t9a_recovery_when_zone_works():
+    arrive(); check("Everything restored" in sh(f"am broadcast --receiver-foreground -n {ZONE}/.RecoverReceiver"), "no answer")
+    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
+    adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
+def t9b_recovery_when_zone_is_broken():
+    prepare(); arrive(); check(GAME not in seen(), "setup failed"); lab(damage=1)
+    sh(f"am kill {ZONE}", ok=False)
+    print("   ", sh(f"dpm remove-active-admin {ZONE}/.ZoneAdmin"))
+    v = seen(); check(GAME in v and STUDIO in v, "apps did not come back"); check("app.zone" not in sh("dpm list-owners"), "still in control")
+    adb("uninstall", ZONE); check(not installed(ZONE), "Zone is still installed")
+
+def run(names):
+    path = f"{ROOT}/e2e/results.json"
+    res = json.load(open(path)) if os.path.exists(path) else {}
+    for n, f in [(n, f) for n, f in globals().items() if re.match(r"t\d", n) and callable(f)]:
+        if names and not any(n.startswith(x) for x in names): continue
+        t = time.time()
+        try: f(); r = "passed"
+        except Exception as e: r = f"FAILED: {type(e).__name__}: {str(e)[:300]}"
+        res[n] = r; json.dump(res, open(path, "w"), indent=1)
+        print(f"{n}: {r} ({time.time() - t:.0f}s)", flush=True)
+
+if __name__ == "__main__":
+    if sh("getprop ro.kernel.qemu") != "1" and sh("getprop ro.boot.qemu") != "1": sys.exit("This is not an emulator. Stopping.")
+    {"prepare": lambda a: prepare(), "run": run}[sys.argv[1]](sys.argv[2:])

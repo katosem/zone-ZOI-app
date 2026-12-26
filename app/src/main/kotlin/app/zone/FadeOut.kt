@@ -13,7 +13,7 @@ enum class FadeApp(val label: String, val packages: List<String>, val sites: Lis
 }
 
 /**
- * [usage] is milliseconds per app per week number (week 1 starts at [start]).
+ * [usage] is milliseconds per app per day. Day 0 is the first 24 hours after [start].
  * [gone] is the date each app was removed. [released] apps came off the Gone list after 7 days
  * and are not faded again.
  */
@@ -30,15 +30,19 @@ object FadeLogic {
     const val FIRST_CHECK_WEEK = 3
     const val FINAL_WEEK = 8
 
+    fun day(start: Long, now: Long): Int = Math.floorDiv(now - start, DAY).toInt()
     fun week(start: Long, now: Long): Int = Math.floorDiv(now - start, WEEK).toInt() + 1
 
     fun addUsage(s: FadeState, app: FadeApp, ms: Long, at: Long): FadeState {
         val start = s.start ?: return s
         if (ms <= 0 || at < start) return s
-        val w = week(start, at)
-        val weeks = s.usage[app].orEmpty()
-        return s.copy(usage = s.usage + (app to (weeks + (w to (weeks[w] ?: 0L) + ms))))
+        val d = day(start, at)
+        val days = s.usage[app].orEmpty()
+        return s.copy(usage = s.usage + (app to (days + (d to (days[d] ?: 0L) + ms))))
     }
+
+    private fun used(s: FadeState, app: FadeApp, week: Int): Long =
+        ((week - 1) * 7 until week * 7).sumOf { s.usage[app]?.get(it) ?: 0L }
 
     /** Runs the weekly check if one is due. A phone that was off for weeks gets one check, not several. */
     fun check(s: FadeState, now: Long): FadeState {
@@ -47,9 +51,8 @@ object FadeLogic {
         if (w < FIRST_CHECK_WEEK || w <= s.lastCheckedWeek) return s
         val left = FadeApp.entries.filter { it !in s.gone && it !in s.released }
         val remove = if (w >= FINAL_WEEK) left else {
-            fun used(a: FadeApp, week: Int) = s.usage[a]?.get(week) ?: 0L
-            left.filter { used(it, w - 1) < LIMIT && used(it, w - 2) < LIMIT }
-                .minByOrNull { used(it, w - 1) + used(it, w - 2) }
+            left.filter { used(s, it, w - 1) < LIMIT && used(s, it, w - 2) < LIMIT }
+                .minByOrNull { used(s, it, w - 1) + used(s, it, w - 2) }
                 .let(::listOfNotNull)
         }
         return s.copy(lastCheckedWeek = w, gone = s.gone + remove.associateWith { now })

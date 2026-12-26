@@ -100,6 +100,7 @@ object Zone {
 
     fun check(done: () -> Unit = {}) {
         handler.post {
+            if (failed && System.currentTimeMillis() - (crashTimes().lastOrNull() ?: 0L) >= HOUR) { crashes.delete(); failed = false }
             if (!state.rules.locked || failed) { tell(); done(); return@post }
             if (!enforcer.isOwner) { // Removed over USB. Put the wallpaper back and stop.
                 enforcer.restoreAll(state)
@@ -123,13 +124,13 @@ object Zone {
     private fun act(r: Reading) {
         val now = env.now()
         var s = state
-        // Usage first, so the weekly check sees all of it. Split at week edges.
+        // Usage first, so the weekly check sees all of it. Split at day edges.
         val fadeStart = s.fade.start
         if (s.rules.fadeOn && fadeStart != null) {
             var from = maxOf(s.usageCursor, fadeStart)
             var fade = s.fade
             while (from < now) {
-                val to = minOf(now, fadeStart + FadeLogic.week(fadeStart, from) * WEEK)
+                val to = minOf(now, fadeStart + (FadeLogic.day(fadeStart, from) + 1) * DAY)
                 for ((a, ms) in env.usage(from, to)) fade = FadeLogic.addUsage(fade, a, ms, from)
                 from = to
             }
