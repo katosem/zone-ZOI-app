@@ -1,20 +1,27 @@
 # Zone
 
-A personal Android app that makes my phone boring at home. When I'm home it hides distracting apps and turns the
-wallpaper grey. When I leave, everything comes back. It's written in Kotlin and uses Android's device owner mode.
+**An Android app that makes my phone boring at home, so I pick it up less.**
 
-**Status: in use on my Galaxy S26, with the full rules on.** The tests ran on an Android 17 emulator, not on the phone.
-See REPORT.md.
+When I get home, Zone hides my distracting apps and turns the wallpaper grey. When I leave, everything comes back.
+Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
 
-## Before you try it yourself
+## What we're doing, and why
 
-This is a personal project, shared so you can read the code. Take these seriously if you want to run it:
+I wanted to spend less time on my phone at home, and I don't think I'm the only one. I built Zone with Claude, for myself first,
+to find out whether making the phone boring there actually helps.
 
-- **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
-- **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
-- **The app lists are mine.** Check `Catalog.kt`, because anything it doesn't recognise is hidden at home until you allow it.
-- **You need to build it and sign it with your own key.** SETUP.md covers the rest, but the certificate fingerprint in it is for my copy.
-- **Read RECOVERY.md first.** It's the way out.
+**Where it is now**
+- It's in use on one phone, my Galaxy S26, with the full rules on.
+- It passed all its tests on an Android 17 emulator. REPORT.md says what that doesn't prove.
+- Setting it up is hard. It needs a computer, and signing out of every account on the phone first.
+- **It isn't ready for most people to install.** For now this is the code, not a download.
+
+**What's next**
+1. Keep using it, and fix what goes wrong.
+2. Look for an easier way to set it up, ideally without signing out of accounts.
+3. Test it on other people's phones.
+
+**Would you use it?** Open an issue and say what phone you have and which app gets you the most.
 
 ## What it does
 
@@ -25,6 +32,16 @@ This is a personal project, shared so you can read the code. Take these seriousl
 - **Makes loosening slow.** Loosening a rule takes 24 hours and the Gone list takes 7 days. Tightening is instant.
 - **Always has a way out.** A computer and a USB cable remove Zone and bring everything back. Three crashes in ten minutes do the same for the hidden apps and wallpaper.
 - **Stays private.** It has no internet access, accounts, ads or analytics.
+
+## Before you try it yourself
+
+This is a personal project, shared so you can read the code. Take these seriously if you want to run it:
+
+- **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
+- **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
+- **The app lists are mine.** Check `Catalog.kt`, because anything it doesn't recognise is hidden at home until you allow it.
+- **You need to build it and sign it with your own key.** SETUP.md covers the rest, but the certificate fingerprint in it is for my copy.
+- **Read RECOVERY.md first.** It's the way out.
 
 ## Which file to read
 
