@@ -6,6 +6,16 @@ wallpaper grey. When I leave, everything comes back. It's written in Kotlin and 
 **Status: in use on my Galaxy S26, with the full rules on.** The tests ran on an Android 17 emulator, not on the phone.
 See REPORT.md.
 
+## Before you try it yourself
+
+This is a personal project, shared so you can read the code. Take these seriously if you want to run it:
+
+- **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
+- **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
+- **The app lists are mine.** Check `Catalog.kt`, because anything it doesn't recognise is hidden at home until you allow it.
+- **You need to build it and sign it with your own key.** SETUP.md covers the rest, but the certificate fingerprint in it is for my copy.
+- **Read RECOVERY.md first.** It's the way out.
+
 ## What it does
 
 - **Knows when I'm home** from my home Wi-Fi or being within 100 m. It ends only when I'm over 200 m away and off that Wi-Fi for two minutes.
