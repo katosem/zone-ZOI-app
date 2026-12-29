@@ -127,6 +127,7 @@ This is a personal project, shared so you can read the code. Take these seriousl
 | SETUP.md | Putting Zone on the phone, and undoing each step |
 | RECOVERY.md | Removing Zone over USB |
 | CHEATS.md | Every known way round it |
+| TESTING.md | How it was tested on an emulator |
 | REPORT.md | Test results, and what an emulator can't prove |
 
 ## How the code fits together
