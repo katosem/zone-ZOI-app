@@ -9,7 +9,7 @@ Every change to ZOI since the first idea, newest first. README.md says what it i
 
 ## Licence, 1 January 2027
 
-- Added: GPL-3.0. Anyone can use and change ZOI, and any version they share has to stay open.
+- Added: PolyForm Noncommercial 1.0.0. ZOI is free to use, change and share, but nobody else may sell it. It was GPL-3.0 for a short while the same day.
 
 ## ZOI Standard 1.1, 1 January 2027
 
