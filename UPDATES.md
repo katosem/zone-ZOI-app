@@ -7,6 +7,10 @@ Every change to ZOI since the first idea, newest first. README.md says what it i
 - Different colours for the petri dish.
 - Light and dark: after someone taps the sun or moon button, ZOI stops following the phone. Switching back to match the phone should make it follow again.
 
+## Licence, 1 January 2027
+
+- Added: GPL-3.0. Anyone can use and change ZOI, and any version they share has to stay open.
+
 ## ZOI Standard 1.1, 1 January 2027
 
 Made by thinking about the person installing it. 1.0 had already switched TikTok, Instagram, games and others off for them.
