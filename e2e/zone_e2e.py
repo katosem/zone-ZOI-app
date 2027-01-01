@@ -104,6 +104,12 @@ def t1b_arrive_location_only():
 def t1c_arrive_both():
     leave(); s = arrive(); check(s["inside"], "zone is off"); assert_home(); check(wall(), "wallpaper is not grey")
     check("no_install_apps" in limits(), "installs are not blocked")
+def t1e_near_miss_on_arriving_is_tried_again():
+    """The first reading near home is just too far, or missing. Zone must look again by itself, with nobody touching the phone."""
+    for first in ("150", "unknown"):
+        leave(); s = lab(wifi="off", metres=first); check(not s["inside"], f"came on at {first}")
+        lab(metres=80, quiet=1); t = time.time(); wait(f"the zone to come on by itself after '{first}'", lambda: state()["inside"], 240)
+        print(f"    first reading {first}: on by itself after {time.time()-t:.0f}s"); wait("apps to hide", lambda: GAME not in seen(), 60)
 def on_screen(): return sh("dumpsys -t 60 activity activities | grep -m1 topResumedActivity", ok=False)
 def open_play():
     sh("svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard"); sh(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p {PLAY}", ok=False)

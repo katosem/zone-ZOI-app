@@ -158,10 +158,12 @@ object Zone {
         enforcer.grey(state.rules.grey)
         if (state.greyWallpaper != state.zone.inside && enforcer.wallpaper(state.zone.inside))
             save(state.copy(greyWallpaper = state.zone.inside))
-        if (ZoneLogic.lookAgain(state.zone, r) && retries < 5) {
+        val leaving = ZoneLogic.lookAgain(state.zone, r)
+        if (!leaving && !ZoneLogic.mayBeArriving(state.zone, r)) retries = 0
+        else if (retries < 5) {
             if (state.zone.leavingSince == null) retries++ // no clear position, so don't keep trying for ever
-            again(ZoneLogic.EXIT_WAIT + 1000)
-        } else if (!ZoneLogic.lookAgain(state.zone, r)) retries = 0
+            again(if (leaving) ZoneLogic.EXIT_WAIT + 1000 else MINUTE)
+        }
         tell()
     }
 

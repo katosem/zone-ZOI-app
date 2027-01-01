@@ -53,6 +53,7 @@ class LabReceiver : BroadcastReceiver() {
             if (i.hasExtra("fade")) Zone.request(Change.FadeSwitch(true))
             Zone.finishSetup()
         }
+        i.getStringExtra("home")?.let { Zone.request(Change.SetHome(Home(51.5, -0.12, "AndroidWifi"))) }
         i.getStringExtra("show")?.let { Zone.request(Change.ShowApp(it)) }
         i.getStringExtra("hide")?.let { Zone.request(Change.HideApp(it)) }
         i.getStringExtra("fadeSwitch")?.let { Zone.request(Change.FadeSwitch(it == "on")) }

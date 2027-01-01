@@ -1,4 +1,4 @@
-# Putting Zone on your S26
+# Putting ZOI on your S26
 
 For Android 17 (One UI 9). Do the steps in order. Each one says how to undo it.
 Allow about two hours, at home, with the phone charged. You need a computer and a USB data cable.
@@ -19,8 +19,8 @@ Commands are the same on Windows, Mac and Linux. On Windows, use `.\adb` instead
 - [ ] **Banking apps:** have your logins and card reader ready in case one asks you to register again.
 - [ ] **Wallets:** have your cards to hand. Signing out can remove cards from Google Wallet and Samsung Wallet, so you may have to add them again.
 - [ ] **Secure Folder:** move anything you need out of it. It has to be removed in step 5, which deletes what's inside.
-- [ ] **Wallpaper:** save the picture you use now to your gallery. Zone asks for it.
-- [ ] **Zone's signing key:** see "Your signing key" below.
+- [ ] **Wallpaper:** save the picture you use now to your gallery. ZOI asks for it.
+- [ ] **ZOI's signing key:** see "Your signing key" below.
 
 *Undo:* nothing to undo.
 
@@ -35,7 +35,7 @@ Commands are the same on Windows, Mac and Linux. On Windows, use `.\adb` instead
    adb version
    ```
 
-*Undo:* delete the folder. Keep it while Zone is installed, because recovery needs it.
+*Undo:* delete the folder. Keep it while ZOI is installed, because recovery needs it.
 
 ## 3. Let the computer talk to the phone
 
@@ -52,7 +52,7 @@ Commands are the same on Windows, Mac and Linux. On Windows, use `.\adb` instead
    It should show one line ending in `device`. `unauthorized` means the prompt on the phone is still waiting.
 
 *Undo:* turn USB debugging off, then Developer options off, then Auto Blocker on.
-Only do this after removing Zone. While Zone is installed, debugging is your way out.
+Only do this after removing ZOI. While ZOI is installed, debugging is your way out.
 
 ## 4. Check your apps, then stop
 
@@ -101,9 +101,9 @@ Signing out doesn't delete the account, or anything stored in it.
    There should be no lines starting with `Account {`.
 
 *Undo:* sign back in from the same screen. Set up Secure Folder and Dual Messenger again and put your files back.
-Secure Folder may not be available while Zone is in control.
+Secure Folder may not be available while ZOI is in control.
 
-## 6. Install Zone and hand over control
+## 6. Install ZOI and hand over control
 
 ```
 adb install -t app-real-release.apk
@@ -127,7 +127,7 @@ adb shell dpm remove-active-admin app.zone/.ZoneAdmin
 adb uninstall app.zone
 ```
 
-## 7. Give Zone its permissions
+## 7. Give ZOI its permissions
 
 So it can count minutes:
 
@@ -141,7 +141,7 @@ Only if you want the optional greyscale:
 adb shell pm grant app.zone android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Zone gives itself location access. It has no internet access.
+ZOI gives itself location access. It has no internet access.
 
 *Undo:*
 
@@ -173,20 +173,20 @@ If the way out fails, stop there. Don't carry on to step 9.
 
 *Undo:* sign out again.
 
-## 10. Set up Zone
+## 10. Set up ZOI
 
-At home, on your home Wi-Fi, open Zone.
+At home, on your home Wi-Fi, open ZOI.
 
-1. **Set home**, and check the Wi-Fi name it shows.
-2. **Pick wallpaper**, and choose the picture you saved.
-3. Check that usage access says On.
-4. Go through the apps to keep, against the list you OK'd.
-5. Leave **First day: hide only TikTok** switched on. That also keeps the fade out off.
-6. **Start Zone.**
+1. Tap **Home**, and check the Wi-Fi name it shows before you tap Set home.
+2. Tap **Your wallpaper**, and choose the picture you saved.
+3. Check that **Usage access** says On.
+4. Tap **Apps to keep**, go through them against the list you OK'd, then tap Done.
+5. Leave **First day** switched on. Only TikTok is then hidden, and the fade out stays off.
+6. Tap **Start ZOI**. It appears once all four steps are ticked.
 
 From here, loosening a rule takes 24 hours.
 
-*Undo:* everything, using RECOVERY.md. Or one rule at a time in Zone > Rules, after 24 hours.
+*Undo:* everything, using RECOVERY.md. Or one rule at a time under **Change a rule**, after 24 hours.
 
 ## 11. The first day
 
@@ -202,7 +202,7 @@ Only TikTok is hidden at home. Check that:
 
 ## 12. Turn on the rest
 
-While out, open Zone > Rules:
+While out, open ZOI and tap **Change a rule**:
 
 1. Tap **Use the full rules**. It's instant, and works the next time you're home.
 2. Turn on **Fade out** when you want the eight weeks to start.
@@ -213,7 +213,7 @@ second or two of opening. Android doesn't allow it to be locked properly, so you
 *Undo:* asking for fewer hidden apps or no fade out takes 24 hours. An app removed by the fade out can be
 reinstalled after you take it off the Gone list, which takes 7 days. RECOVERY.md undoes everything at once.
 
-## Updating Zone later
+## Updating ZOI later
 
 Do it while you're out, because installs are blocked at home, even over USB. The new version must be signed with the same key.
 
@@ -223,16 +223,16 @@ adb install -r -t app-real-release.apk
 
 ## Your signing key
 
-Android only accepts updates to Zone that are signed with the same key. It's two files: `zone-release.jks`, which is the key,
+Android only accepts updates to ZOI that are signed with the same key. It's two files: `zone-release.jks`, which is the key,
 and `keystore.properties`, which holds its password. They're not in this repo, and must never be.
 
 **Back them up in two places:**
 1. In your password manager. Attach the `.jks` file to an entry and save the password in the same entry.
 2. On a USB stick kept at home, not with the phone.
 
-Don't put them in GitHub, in a chat, or in a plain cloud folder. Anyone who has both can make an update that your phone accepts as Zone.
+Don't put them in GitHub, in a chat, or in a plain cloud folder. Anyone who has both can make an update that your phone accepts as ZOI.
 
-**If you lose them,** nothing on the phone breaks, but you can't update Zone. You would remove it with RECOVERY.md
+**If you lose them,** nothing on the phone breaks, but you can't update ZOI. You would remove it with RECOVERY.md
 and start again with a new key.
 
 **To build it yourself,** put both files in a folder called `zone-signing` in your home folder, then:

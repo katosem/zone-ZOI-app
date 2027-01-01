@@ -38,6 +38,11 @@ class ZoneLogicTest {
         assertFalse(ZoneLogic.lookAgain(home, r(false, 20.0))); assertFalse(ZoneLogic.lookAgain(home, r(true, null)))
         assertFalse(ZoneLogic.lookAgain(out, r(false, null)))
     }
+    @Test fun keepsLookingOnlyWhenPossiblyArriving() {
+        for (m in listOf(null, 101.0, 300.0)) assertTrue("$m", ZoneLogic.mayBeArriving(out, r(false, m)))
+        assertTrue(ZoneLogic.mayBeArriving(out, r(false, 900.0, 800.0)))
+        assertFalse(ZoneLogic.mayBeArriving(out, r(false, 301.0))); assertFalse(ZoneLogic.mayBeArriving(home, r(false, 150.0)))
+    }
     private fun run(start: ZoneState, r: Reading): ZoneState {
         var s = start
         for (m in 0..60) s = ZoneLogic.step(s, r, m * MINUTE)

@@ -19,12 +19,12 @@
     <!-- testOnly keeps the USB recovery route open. See RECOVERY.md. -->
     <application
         android:name=".ZoneApp"
-        android:label="Zone"
+        android:label="ZOI"
         android:icon="@drawable/icon"
         android:allowBackup="false"
         android:testOnly="true"
         android:theme="@style/Zone">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

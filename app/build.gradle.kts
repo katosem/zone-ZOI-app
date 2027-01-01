@@ -13,8 +13,8 @@ android {
         applicationId = "app.zone"
         minSdk = 36
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
     }
     // lab  = emulator only: fake location, fake Wi-Fi, fake usage, test clock.
     // real = the phone. None of the lab code is compiled into it.

@@ -1,9 +1,14 @@
-# Zone
+# ZOI
 
 **An Android app that makes my phone boring at home, so I pick it up less.**
 
-When I get home, Zone hides my distracting apps and turns the wallpaper grey. When I leave, everything comes back.
+When I get home, ZOI hides my distracting apps and turns the wallpaper grey. When I leave, everything comes back.
 Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
+
+![ZOI when I'm out and when I'm home, in light and dark mode](docs/zoi.png)
+
+The petri dish is the idea behind the name: a **zone of inhibition** is the clear ring round an antibiotic where nothing grows.
+Home is in the middle, the colonies are the noise, and when I'm home the ring opens up.
 
 ## What it does
 
@@ -26,7 +31,7 @@ I built it with Claude, for myself first, to find out whether it actually helps.
 
 ### 1. Working out whether I'm home
 
-During setup I stand at home and tap **Set home**. Zone saves that spot and the name of my Wi-Fi.
+During setup I stand at home and tap **Set home**. ZOI saves that spot and the name of my Wi-Fi.
 
 | | What it takes |
 |---|---|
@@ -43,12 +48,12 @@ I cross the edge of home (a geofence), the phone restarts, or an app is installe
 
 ### 2. Hiding the apps
 
-Zone is the phone's **device owner**. That's the Android feature companies use to manage work phones, and it lets Zone hide other apps.
+ZOI is the phone's **device owner**. That's the Android feature companies use to manage work phones, and it lets ZOI hide other apps.
 
 A hidden app disappears and can't be opened, but it isn't uninstalled. Its data and logins stay, so it comes back as I left it.
 Its home screen icon may move to the app drawer.
 
-For each app, Zone asks these questions in order and stops at the first answer:
+For each app, ZOI asks these questions in order and stops at the first answer:
 
 1. Has it been removed for good by the fade out? **Hide it, everywhere.**
 2. Does the phone need it, like Settings, calls, texts, the keyboard or emergency alerts? **Never hide it.**
@@ -57,12 +62,12 @@ For each app, Zone asks these questions in order and stops at the first answer:
 5. Is it on my list of apps to keep, and not a social app? **Show it.**
 6. Anything else: **hide it.**
 
-So a new app is hidden at home until I allow it, and the social apps Zone knows about can't be put on the list at all.
+So a new app is hidden at home until I allow it, and the social apps ZOI knows about can't be put on the list at all.
 
-At home, Zone also blocks installing apps and sets a plain grey wallpaper. My own wallpaper comes back when I leave.
+At home, ZOI also blocks installing apps and sets a plain grey wallpaper. My own wallpaper comes back when I leave.
 
-**The Play Store is different.** Banking apps use it in the background to check that the phone is genuine, so Zone doesn't hide it.
-Android wouldn't let Zone lock it either, so Zone looks once a second while I'm home with the screen on. If the Play Store is open, it goes back to the home screen.
+**The Play Store is different.** Banking apps use it in the background to check that the phone is genuine, so ZOI doesn't hide it.
+Android wouldn't let ZOI lock it either, so ZOI looks once a second while I'm home with the screen on. If the Play Store is open, it goes back to the home screen.
 
 ### 3. Making it slow to undo
 
@@ -78,20 +83,20 @@ I can cancel while I wait. Asking again starts the wait over. The phone's clock 
 
 This part is optional. TikTok, Instagram, X and YouTube go for good over eight weeks:
 
-- **Weeks 1 and 2:** Zone only counts how long I use each one.
+- **Weeks 1 and 2:** ZOI only counts how long I use each one.
 - **From week 3:** once a week, it looks for apps I used for under 15 minutes in each of the last two weeks. It removes the least used one.
 - **Week 8:** any that are left go.
 
 It then blocks that app's website in Chrome and hides the other browsers. If I reinstall the app, it's removed again.
-Apps built into the phone can't be uninstalled, so they stay hidden instead. Zone can't uninstall anything except these four.
+Apps built into the phone can't be uninstalled, so they stay hidden instead. ZOI can't uninstall anything except these four.
 
 ### 5. Making sure I can't get stuck
 
-- **Zone never hides calls, texts, emergency apps or Settings,** and never blocks USB debugging or a factory reset.
-- **There's a way out over USB.** A few commands from a computer remove Zone and bring everything back, even if Zone is broken.
-- **If Zone keeps crashing, it lets go.** Three crashes in ten minutes bring back the apps and wallpaper.
+- **ZOI never hides calls, texts, emergency apps or Settings,** and never blocks USB debugging or a factory reset.
+- **There's a way out over USB.** A few commands from a computer remove ZOI and bring everything back, even if ZOI is broken.
+- **If ZOI keeps crashing, it lets go.** Three crashes in ten minutes bring back the apps and wallpaper.
 - **It writes down what it's about to hide before hiding it,** so a crash halfway through can't lose track of an app.
-- **Everything stays on the phone.** Zone has no internet permission, accounts, ads or analytics.
+- **Everything stays on the phone.** ZOI has no internet permission, accounts, ads or analytics.
 
 It isn't cheat-proof. CHEATS.md lists every way round it I know of.
 
@@ -124,8 +129,8 @@ This is a personal project, shared so you can read the code. Take these seriousl
 
 | File | What it's for |
 |---|---|
-| SETUP.md | Putting Zone on the phone, and undoing each step |
-| RECOVERY.md | Removing Zone over USB |
+| SETUP.md | Putting ZOI on the phone, and undoing each step |
+| RECOVERY.md | Removing ZOI over USB |
 | CHEATS.md | Every known way round it |
 | TESTING.md | How it was tested on an emulator |
 | REPORT.md | Test results, and what an emulator can't prove |
@@ -145,7 +150,9 @@ Everything is in `app/src/main/kotlin/app/zone/`. Read it in this order. The fir
 9. `Background.kt`: listens for Wi-Fi changes, unlocks, restarts and crossing the edge of home
 10. `PhoneEnv.kt`: reads the Wi-Fi name, location and app use
 11. `Store.kt`: saves everything in one file on the phone
-12. `Screens.kt` and `Dish.kt`: what you see
+12. `Screens.kt`: the pages, and what each control does
+13. `Look.kt`: colours, and how text and switches move
+14. `Dish.kt`: the petri dish and the grey wallpaper
 
 Other folders:
 - `app/src/real/`: the small part only the phone version has
@@ -153,6 +160,7 @@ Other folders:
 - `app/src/test/`: logic tests
 - `dummy/`: stand-in apps for the emulator
 - `e2e/zone_e2e.py`: the Python script that drives the emulator
+- `e2e/look_e2e.py`: the same for the screens, and for installing an update over the first version
 
 ## Building and testing
 
@@ -168,12 +176,20 @@ The Python script refuses to run on anything but an emulator. The Play Store tes
 
 ## Updates
 
-Newest first. All on 26 December 2026.
+Newest first.
 
-**Second version**
-- Fixed: if only step 2 of the USB recovery was run, Zone crashed and could leave the grey wallpaper behind.
+**ZOI, 31 December 2026**
+- Changed: the name is now ZOI wherever you see it.
+- New: the screens, the dish and the way they move. It installs over the old version and keeps all rules.
+- New: dark mode. It follows the phone, and the button in the top corner overrides it.
+- Changed: a looser rule now stops its switch halfway, with the time left. Tap it again to cancel.
+- Changed: the grey wallpaper matches the new dish.
+- Fixed: if the first location reading on the way home was slightly off, ZOI didn't look again. Now it does.
+
+**Second version, 26 December 2026**
+- Fixed: if only step 2 of the USB recovery was run, ZOI crashed and could leave the grey wallpaper behind.
 - Fixed: time was lost when an app stayed open across a whole check. Tested with 20, 60 and 120 minute sessions.
-- Changed: the Play Store is no longer hidden at home. Android won't allow suspending it, so Zone closes it when it's opened.
+- Changed: the Play Store is no longer hidden at home. Android won't allow suspending it, so ZOI closes it when it's opened.
 - Added: a proper signing key, kept out of this repo. A release won't build without it.
 - Added: SETUP.md.
 - Added: phone-level tests for a real 20-minute session and for the real Play Store.
@@ -181,14 +197,14 @@ Newest first. All on 26 December 2026.
 **First version, fixes made while testing**
 - Emergency alerts and other emergency apps can never be hidden.
 - An app allowed back after 7 days no longer stays hidden when it's reinstalled.
-- Zone looks again if a location reading fails as I leave.
+- ZOI looks again if a location reading fails as I leave.
 - Arriving with Wi-Fi off is noticed more reliably, using a precise location reading near home.
-- If Google's geofence isn't available, Zone uses Android's own.
-- Zone no longer crashes without Google Play services, or freezes behind Android's crash message.
-- After stopping because of crashes, Zone tries again after an hour.
+- If Google's geofence isn't available, ZOI uses Android's own.
+- ZOI no longer crashes without Google Play services, or freezes behind Android's crash message.
+- After stopping because of crashes, ZOI tries again after an hour.
 - Switching the fade out off and on no longer restarts the eight weeks.
 - Minutes are recorded per day, not only per week.
-- Zone can be uninstalled after the first recovery step.
+- ZOI can be uninstalled after the first recovery step.
 
 **First version**
 - Home detection, hiding, the rules and their waits, the fade out, the grey wallpaper, the screens and USB recovery.

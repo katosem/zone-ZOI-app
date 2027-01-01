@@ -48,7 +48,7 @@ class ZoneService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel("zone", "Zone", NotificationManager.IMPORTANCE_MIN))
+            .createNotificationChannel(NotificationChannel("zone", "ZOI", NotificationManager.IMPORTANCE_MIN))
         show()
         registerReceiver(events, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_EXPORTED)
         registerReceiver(events, IntentFilter(Intent.ACTION_SCREEN_ON), RECEIVER_EXPORTED)
@@ -109,7 +109,7 @@ class SignalReceiver : BroadcastReceiver() {
 class RecoverReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val p = goAsync()
-        Zone.recover { p.resultData = "Everything restored. Zone no longer controls this phone."; p.finish() }
+        Zone.recover { p.resultData = "Everything restored. ZOI no longer controls this phone."; p.finish() }
     }
 }
 
@@ -122,7 +122,8 @@ object Fences {
             .setExpirationDuration(Geofence.NEVER_EXPIRE).build()
         val request = GeofencingRequest.Builder()
             .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT)
-            .addGeofence(fence("near", ZoneLogic.ENTER_M, Geofence.GEOFENCE_TRANSITION_ENTER))
+            // Wider than the 100 m that counts as home, so Zone is already looking when I get there.
+            .addGeofence(fence("near", ZoneLogic.EXIT_M, Geofence.GEOFENCE_TRANSITION_ENTER))
             .addGeofence(fence("far", ZoneLogic.EXIT_M, Geofence.GEOFENCE_TRANSITION_EXIT)).build()
         val i = PendingIntent.getBroadcast(c, 3, Intent(c, SignalReceiver::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         LocationServices.getGeofencingClient(c).addGeofences(request, i)
