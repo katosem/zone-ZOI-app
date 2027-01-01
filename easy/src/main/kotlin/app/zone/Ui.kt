@@ -119,13 +119,13 @@ class MainActivity : Screen() {
         }
         setContentView(root)
         page = b?.getString("page") ?: when { Zone.state.rules.locked -> MAIN; Can.location(this) -> SETUP; else -> WELCOME }
-        b?.getStringArrayList("chosen")?.let { chosen += it }; picked = b?.getBoolean("picked") ?: false; fade = b?.getBoolean("fade") ?: false; stuck = b?.getBoolean("stuck") ?: false
+        b?.getStringArrayList("chosen")?.let { chosen += it }; picked = b?.getBoolean("picked") ?: false; fade = b?.getBoolean("fade") ?: false; tried = b?.getString("tried"); stuck = b?.getString("stuck"); beenToInfo = b?.getBoolean("info") ?: false
         restored = b != null
     }
     private var restored = false
     override fun onSaveInstanceState(b: Bundle) {
         super.onSaveInstanceState(b)
-        b.putString("page", page); b.putStringArrayList("chosen", ArrayList(chosen)); b.putBoolean("picked", picked); b.putBoolean("fade", fade); b.putBoolean("stuck", stuck)
+        b.putString("page", page); b.putStringArrayList("chosen", ArrayList(chosen)); b.putBoolean("picked", picked); b.putBoolean("fade", fade); b.putString("tried", tried); b.putString("stuck", stuck); b.putBoolean("info", beenToInfo)
     }
 
     /** Fits everything between the status bar and the bottom edge. */
@@ -162,6 +162,7 @@ class MainActivity : Screen() {
     // ---- Coming and going
     override fun onStart() {
         super.onStart()
+        cameBack()
         if (!restored) open() else { home = Zone.state.zone.inside; step = 2 }
         dish.awake = true
         Zone.listen(redraw); ui.post(tick)
@@ -334,8 +335,17 @@ class MainActivity : Screen() {
     private var picked = false
     private var fade = false
     private var finding = false
-    /** Someone has been to one of the two pages Android may refuse, and come back without it. */
-    private var stuck = false
+    /** The switch someone has just gone to turn on, "usage" or "cover". */
+    private var tried: String? = null
+    /** The switch they came back without. Android probably refused it, so the fix takes over the page. */
+    private var stuck: String? = null
+    private var beenToInfo = false
+    private fun allowed(which: String?) = if (which == "usage") Can.usage(this) else Can.cover(this)
+    private fun trySwitch(which: String) { tried = which; beenToInfo = false; if (which == "usage") askUsage() else askCover() }
+    private fun cameBack() {
+        tried?.let { if (!allowed(it) && Can.beHeldBack(this)) stuck = it }; tried = null
+        if (stuck != null && allowed(stuck)) { stuck = null; beenToInfo = false }
+    }
     private var offered = false
     private fun covering() = apps.count { it.pkg in chosen }
     private fun done() = listOf(Can.alwaysLocation(this), Zone.state.rules.home != null, Can.usage(this), Can.cover(this), picked && covering() > 0).count { it }
@@ -349,7 +359,23 @@ class MainActivity : Screen() {
             "All of this stays on your phone. ZOI has no internet access."),
         Item("go", Item.Kind.BUTTON, "Set up ZOI") { go(SETUP) }))
 
+    /** Android won't say that it refused, and only offers the way round after someone has tapped the grey switch. */
+    private fun blocked(which: String) {
+        val again = { trySwitch(which) }; val info = { beenToInfo = true; openAppInfo() }
+        lists[SETUP]!!.put(listOf(
+            Item("b:title", Item.Kind.TITLE, "Was the switch greyed out?"),
+            Item("b:lead", Item.Kind.LEAD, "Android does this to apps that don't come from a store. You only need to fix it once."),
+            Item("b:1", Item.Kind.NOTE, "1. Tap the grey switch once. Android says “App was denied access”. Close that."),
+            Item("b:2", Item.Kind.NOTE, "2. Open App info, tap the three dots at the top, then “Allow restricted settings”."),
+            Item("b:3", Item.Kind.NOTE, "3. Come back here and try the switch again. It won't be grey."),
+            Item("b:go", Item.Kind.BUTTON, if (beenToInfo) "Try the switch again" else "Open App info", tap = if (beenToInfo) again else info),
+            if (beenToInfo) Item("b:other", Item.Kind.ACTION, "Not done yet?", "Go back to App info", action = "Open", tap = info)
+            else Item("b:other", Item.Kind.ACTION, "No three dots?", "They only appear after step 1", action = "Switch", tap = again),
+            Item("b:no", Item.Kind.ACTION, "It wasn't greyed out", "Go back to the steps", action = "Back") { stuck = null; beenToInfo = false; render() }))
+    }
+
     private fun setup() {
+        stuck?.let { if (!allowed(it)) { blocked(it); return } }
         val out = mutableListOf(Item("title", Item.Kind.TITLE, "Set up ZOI"))
         fun step(id: String, name: String, sub: String, yes: Boolean, tap: () -> Unit) { out += Item(id, Item.Kind.STEP, name, sub, if (yes) Item.ON else Item.OFF, tap = tap) }
         val always = Can.alwaysLocation(this); val h = Zone.state.rules.home
@@ -357,11 +383,9 @@ class MainActivity : Screen() {
         step("home", "Home", when { finding -> FINDING; h != null -> h.ssid?.let { "Set to this place and “$it”" } ?: "Set to this place, with no Wi-Fi"; !Can.locationIsOn(this) -> "Turn on your phone's location first"; else -> "Stand at home, on your Wi-Fi" }, h != null) {
             when { !Can.location(this) -> askLocation(); !Can.locationIsOn(this) -> openLocation(); else -> findHome { Zone.request(Change.SetHome(it)) } }
         }
-        step("usage", "See which app is open", if (Can.usage(this)) "On" else "Find ZOI and switch it on", Can.usage(this)) { stuck = true; askUsage() }
-        step("cover", "Let ZOI cover apps", if (Can.cover(this)) "On" else "Find ZOI and allow it", Can.cover(this)) { stuck = true; askCover() }
-        // Android 13 and later hold those two back for apps that didn't come from a store.
-        if (stuck && Build.VERSION.SDK_INT >= 33 && !(Can.usage(this) && Can.cover(this)))
-            out += Item("held", Item.Kind.ACTION, "Does Android say “Restricted”?", "In App info, tap the three dots, then “Allow restricted settings”", action = "App info") { openAppInfo() }
+        val grey = if (Can.beHeldBack(this)) "If the switch is grey, tap it once, then come back here" else null
+        step("usage", "See which app is open", if (Can.usage(this)) "On" else grey ?: "Find ZOI and switch it on", Can.usage(this)) { trySwitch("usage") }
+        step("cover", "Let ZOI cover apps", if (Can.cover(this)) "On" else grey ?: "Find ZOI and allow it", Can.cover(this)) { trySwitch("cover") }
         step("keep", "Choose your apps", covering().let { n -> if (n == 0) "Choose at least one" else if (n == 1) "1 app is covered at home" else "$n apps are covered at home" }, picked && covering() > 0) { go(KEEP) }
         if (done() == 5) {
             val saved = Zone.picked.exists()

@@ -103,12 +103,19 @@ Ways round ZOI are in CHEATS.md.
 
 ## ZOI Standard
 
-**It passed its tests on Android 8, 11 and 14 emulators.** 1 January 2027. **It hasn't been on a real phone yet.**
+**It passed its tests on Android 8, 11 and 14 emulators.** 1 January 2027. **Version 1.1 is now running on its first real phone,** which the owner set up and says works properly. No timings were taken, so treat that as a good sign and not a full test.
 
-**Version 1.1, the one on offer,** changed how apps are chosen, so these were run again and passed:
+**Version 1.1** changed how apps are chosen, so these were run again and passed:
 - **Android 14:** setup with nothing chosen in advance, covering, not being able to dismiss the cover, calls and Settings never covered, the 24-hour wait, and uninstalling.
 - **Android 8, on the real download file:** setup, TikTok covered after 3 s at home on Wi-Fi, leaving noticed after 132 s, and TikTok opening again.
 - **10 logic tests,** including that only chosen apps are covered.
+
+**Version 1.2** changes only what setup does when Android greys out a switch. Checked on an Android 17 emulator, with ZOI installed the way a browser download is:
+- Android showed "Controlled by Restricted Setting" and refused usage access, just as the first tester saw.
+- App info had no three dots until the grey switch had been tapped once. After that, "Allow restricted settings" appeared.
+- Following ZOI's new page from start to finish turned the switch on, and setup carried on.
+- The 10 logic tests passed again.
+- **Android 8, on the real download file:** setup, TikTok covered after 4 s at home on Wi-Fi, leaving noticed after 139 s, and TikTok opening again.
 
 **Seen once, on Android 11:** ZOI closed itself twice when it was opened while the emulator was still starting and badly overloaded. Opening it took 20 to 30 seconds, and
 Android allows 10 for its background part to start. Once the emulator had calmed down, the same start worked. A real phone should open it in a second or two, but a very slow one is worth watching.
@@ -136,6 +143,6 @@ opening again. On Android 14 it was only installed and opened.
 
 **Found and fixed while testing:** on Android 8 and 11, ZOI could keep using an old position for ever, so without Wi-Fi it noticed leaving very late or not at all.
 
-**Not proven:** battery use, battery savers on Samsung, Xiaomi, Oppo and OnePlus, Android 15 and newer, and the "Restricted setting" step, which emulators don't show.
+**Not proven:** battery use, battery savers on Samsung, Xiaomi, Oppo and OnePlus, and the covering itself on Android 15 and newer emulators.
 
 **The strong version after sharing its code with ZOI Standard:** setup and all 9 screen tests passed again. The 25 phone-level tests above were run before that and not repeated. The signed 2.0 file dates from before the sharing too.

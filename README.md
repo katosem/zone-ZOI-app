@@ -13,10 +13,25 @@ Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
 2. At home, tap **Set up ZOI** and follow the five steps. You choose every app yourself. Nothing is picked for you.
 3. That's it. When you get home, those apps are covered by a page that says "Not at home." When you leave, they open again.
 
-[EASY.md](EASY.md) has every step, including what to do if Android says "Restricted setting". You can uninstall it like any app.
+[EASY.md](EASY.md) has every step. If you get a warning or a greyed-out switch, see [Installing from GitHub](#installing-from-github). You can uninstall it like any app.
 
-**It's new.** It passed its tests on emulators, which are pretend phones, but hasn't been on a real one yet. If something goes wrong,
+**It's new.** It passed its tests on emulators, which are pretend phones, and it's now running on its first real one. If something goes wrong,
 [open an issue](https://github.com/katosem/zone-ZOI-app/issues) and say what phone you have.
+
+## Installing from GitHub
+
+ZOI isn't on the Play Store yet, so Android is more careful with it. Expect these two things:
+
+1. **A warning that the file may be harmful.** Browsers can show this for any app file that isn't from a store. If you downloaded `zoi.apk` from
+   [this repository's releases](https://github.com/katosem/zone-ZOI-app/releases/latest), choose **Download anyway** or **Keep**. If you got it anywhere else, delete it.
+   If the download doesn't start, an ad blocker may be stopping it. Allow this page, or use another browser.
+2. **A greyed-out switch during setup,** with "Restricted setting" or "Controlled by restricted setting". This can happen on Android 13 and newer. To fix it:
+   1. Tap the grey switch once. Android says "App was denied access". Close that. **Don't skip this:** on the newest Android, the three dots in step 3 only appear afterwards.
+   2. Open **Settings → Apps → ZOI**.
+   3. Tap the three dots at the top right, then **Allow restricted settings**.
+   4. Go back to ZOI and try the switch again.
+
+You don't have to trust me on this: the code is all here, and ZOI has no internet access.
 
 ## Two versions
 
@@ -28,7 +43,7 @@ The one above is ZOI Standard. ZOI Strong is the one I use, and it's much harder
 | **At home** | The apps you pick are covered by a page that says "Not at home." | Apps disappear, and nothing new can be installed |
 | **Setting it up** | Five steps on the phone | A computer, and signing out of every account first |
 | **Getting rid of it** | Uninstall it like any app | Only with a computer and a USB cable |
-| **Android** | 8 or newer. Tested on emulators only so far | 16 or newer. Used on a Galaxy S26 |
+| **Android** | 8 or newer. Tested on emulators, and running on one real phone | 16 or newer. Used on a Galaxy S26 |
 | **Over eight weeks, if switched on** | Covers TikTok, Instagram, X and YouTube everywhere | Uninstalls those four |
 | **Where it is now** | New. [Download it here](https://github.com/katosem/zone-ZOI-app/releases/latest) | In use on my phone since 26 December 2026 |
 | **Start here** | [EASY.md](EASY.md) | [SETUP.md](SETUP.md) |
@@ -138,7 +153,7 @@ It isn't cheat-proof. [CHEATS.md](CHEATS.md) lists every way round it I know of.
 ## Where it is now
 
 - **ZOI Strong** is in use on one phone, my Galaxy S26, with the full rules on. It passed all its tests on an Android 17 emulator.
-- **ZOI Standard** passed its tests on Android 8, 11 and 14 emulators. Version 1.1 only changed how apps are chosen, so the tests it affects were run again, on 8 and 14. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
+- **ZOI Standard** passed its tests on Android 8, 11 and 14 emulators. Version 1.1 only changed how apps are chosen, so the tests it affects were run again, on 8 and 14. **It's only been on one real phone,** so expect rough edges, mostly with battery savers.
 - [REPORT.md](REPORT.md) has the results, and what an emulator can't prove.
 
 **What's next**

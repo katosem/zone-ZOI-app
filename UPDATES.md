@@ -7,6 +7,16 @@ Every change to ZOI since the first idea, newest first. README.md says what it i
 - Different colours for the petri dish.
 - Light and dark: after someone taps the sun or moon button, ZOI stops following the phone. Switching back to match the phone should make it follow again.
 
+## ZOI Standard 1.2, 1 January 2027
+
+From the first person to install it from GitHub, who got stuck in setup.
+
+- Added: when Android greys out a switch during setup, ZOI now fills the page with the fix and a button straight to its App info. Before, it was one small line that was easy to miss.
+- Found while testing: on Android 17, "Allow restricted settings" doesn't exist until the grey switch has been tapped once. ZOI and the guides now say to do that first.
+- Added: setup says what to do about a grey switch before you meet one.
+- Added to the README and EASY.md: what to expect when installing from GitHub, including the "harmful file" warning and the greyed-out switch.
+- 1.1 is now running on its first real phone.
+
 ## Licence, 1 January 2027
 
 - Added: PolyForm Noncommercial 1.0.0. ZOI is free to use, change and share, but nobody else may sell it. It was GPL-3.0 for parts of the same day.

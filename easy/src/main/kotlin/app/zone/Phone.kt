@@ -7,6 +7,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
@@ -37,6 +38,12 @@ object Can {
         .checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName) == AppOpsManager.MODE_ALLOWED
     fun cover(c: Context) = Settings.canDrawOverlays(c)
     fun notify(c: Context) = Build.VERSION.SDK_INT < 33 || has(c, android.Manifest.permission.POST_NOTIFICATIONS)
+    /**
+     * Android 13 and later can hold switches back from apps that didn't come from a store. It doesn't tell the app, but an
+     * app can see how it was installed, which is what Android goes by.
+     */
+    fun beHeldBack(c: Context) = Build.VERSION.SDK_INT >= 33 &&
+        c.packageManager.getInstallSourceInfo(c.packageName).packageSource != PackageInstaller.PACKAGE_SOURCE_STORE
     fun everything(c: Context) = alwaysLocation(c) && usage(c) && cover(c)
 }
 
