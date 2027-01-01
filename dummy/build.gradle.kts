@@ -15,7 +15,7 @@ val stand = mapOf(
 android {
     namespace = "dummy"
     compileSdk = 37
-    defaultConfig { minSdk = 36; targetSdk = 36; versionCode = 1; versionName = "1" }
+    defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1" }
     flavorDimensions += "app"
     productFlavors {
         stand.forEach { (n, v) ->

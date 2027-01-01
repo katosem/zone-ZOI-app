@@ -1,4 +1,8 @@
-# Test report
+# Test reports
+
+ZOI, the strong version, is first. ZOI Easy is at the end.
+
+## ZOI, the strong version
 
 **Everything passed on version 2, the new look, including all three USB recovery tests.**
 
@@ -96,3 +100,32 @@ and arriving and leaving with the emulator's own Wi-Fi and GPS.
 - The exact names of Samsung's apps. You'll see the sorted list before anything is hidden.
 
 Ways round ZOI are in CHEATS.md.
+
+## ZOI Easy
+
+**All 13 emulator tests passed on Android 8, 11 and 14.** 1 January 2027. **It hasn't been on a real phone yet.**
+
+| | Android 8 | Android 11 | Android 14 |
+|---|---|---|---|
+| Setup by tapping, start to finish | Passed | Passed | Passed |
+| A blocked app is covered after | 2 to 4 s | 4 to 6 s | 2 to 8 s |
+| Starts again by itself after a restart, and covers after | 3 s | 11 s | 14 s |
+| Noticed arriving, by GPS only | 35 s | 31 s | 124 s |
+| Noticed leaving, by GPS only (2 minutes of it is the wait) | 146 s | 132 s | 217 s |
+| A minute in X was counted as | 63 s | 61 s | 63 s |
+
+The other tests check that calls and Settings are never covered, the cover can't be dismissed, allowing an app takes a day, ZOI says when a permission is missing,
+and uninstalling puts everything right. 9 logic tests passed too.
+
+- **Not one single run.** The tests were finished in parts, and a few small fixes went in between. Most failures along the way were the tests' own mistakes.
+- **These emulators are very slow,** so a real phone should be quicker. The permission pages are Android's own, so the script switched those on directly.
+- **Google's location service was off,** because it swamped the emulators. ZOI used Android's own, which phones without Google have to do anyway.
+
+**The file people download** got its own run on Android 8, with nothing pretended: setup, TikTok covered after 3 s at home on Wi-Fi, leaving noticed after 141 s, and TikTok
+opening again. On Android 14 it was only installed and opened.
+
+**Found and fixed while testing:** on Android 8 and 11, ZOI could keep using an old position for ever, so without Wi-Fi it noticed leaving very late or not at all.
+
+**Not proven:** battery use, battery savers on Samsung, Xiaomi, Oppo and OnePlus, Android 15 and newer, and the "Restricted setting" step, which emulators don't show.
+
+**The strong version after sharing its code with ZOI Easy:** setup and all 9 screen tests passed again. The 25 phone-level tests above were run before that and not repeated. The signed 2.0 file dates from before the sharing too.

@@ -1,16 +1,33 @@
 # ZOI
 
-**An Android app that makes my phone boring at home, so I pick it up less.**
+**An Android app that makes a phone boring at home, so you pick it up less.**
 
-When I get home, ZOI hides my distracting apps and turns the wallpaper grey. When I leave, everything comes back.
+When I get home, my distracting apps stop opening. When I leave, everything works again.
 Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
+
+**There are two versions:**
+
+| | ZOI (strong) | ZOI Easy |
+|---|---|---|
+| **Who it's for** | Me, and anyone willing to hand over their whole phone | Anyone who wants to try it |
+| **At home** | Apps disappear, and nothing new can be installed | Apps are covered by a page that says "Not at home." |
+| **Setting it up** | A computer, and signing out of every account first | Five steps on the phone |
+| **Getting rid of it** | Only with a computer and a USB cable | Uninstall it like any app |
+| **Android** | 16 or newer. Used on a Galaxy S26 | 8 or newer. Tested on emulators only so far |
+| **Over eight weeks, if switched on** | Uninstalls TikTok, Instagram, X and YouTube | Covers those four everywhere |
+| **Where it is now** | In use on my phone since 26 December 2026 | New. [Download it here](https://github.com/katosem/zone-ZOI-app/releases/latest) |
+| **Start here** | SETUP.md | EASY.md |
+
+Don't install both on one phone. Neither has internet access, accounts, ads or analytics.
+
+**What changed and when:** UPDATES.md
 
 ![ZOI when I'm out and when I'm home, in light and dark mode](docs/zoi.png)
 
 The petri dish is the idea behind the name: a **zone of inhibition** is the clear ring round an antibiotic where nothing grows.
 Home is in the middle, the colonies are the noise, and when I'm home the ring opens up.
 
-## What it does
+## What the strong version does
 
 - **At home:** hides distracting apps, blocks new installs, keeps the Play Store closed and turns the wallpaper grey.
 - **When I leave:** brings everything back, still signed in.
@@ -28,6 +45,9 @@ Two ideas shaped it:
 I built it with Claude, for myself first, to find out whether it actually helps.
 
 ## How it works
+
+This describes the strong version. ZOI Easy makes the same decisions about home, waiting and the eight weeks, but it covers apps instead of hiding them,
+never uninstalls anything, and lets people allow social apps if they wait a day. EASY.md has the details.
 
 ### 1. Working out whether I'm home
 
@@ -102,22 +122,21 @@ It isn't cheat-proof. CHEATS.md lists every way round it I know of.
 
 ## Where it is now
 
-- It's in use on one phone, my Galaxy S26, with the full rules on.
-- It passed all its tests on an Android 17 emulator. REPORT.md says what that doesn't prove.
-- Setting it up is hard. It needs a computer, and signing out of every account on the phone first.
-- **It isn't ready for most people to install.** For now this is the code, not a download.
+- **The strong version** is in use on one phone, my Galaxy S26, with the full rules on. It passed all its tests on an Android 17 emulator.
+- **ZOI Easy** passed all its tests on Android 8, 11 and 14 emulators. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
+- REPORT.md has the results, and what an emulator can't prove.
 
 **What's next**
 
-1. Keep using it, and fix what goes wrong.
-2. Look for an easier way to set it up, ideally without signing out of accounts.
-3. Test it on other people's phones.
+1. Get ZOI Easy onto different people's phones, and fix what goes wrong.
+2. Put it on the Play Store, if it holds up.
+3. Keep using the strong one.
 
-**Would you use it?** Open an issue and say what phone you have and which app gets you the most.
+**Tried it?** Open an issue and say what phone you have, what went wrong, and which app gets you the most.
 
-## Before you try it yourself
+## Before you try the strong version
 
-This is a personal project, shared so you can read the code. Take these seriously if you want to run it:
+Most people want ZOI Easy. The strong one is a personal project, shared so you can read the code. Take these seriously if you want to run it:
 
 - **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
 - **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
@@ -129,15 +148,17 @@ This is a personal project, shared so you can read the code. Take these seriousl
 
 | File | What it's for |
 |---|---|
-| SETUP.md | Putting ZOI on the phone, and undoing each step |
-| RECOVERY.md | Removing ZOI over USB |
+| EASY.md | Installing and using ZOI Easy |
+| UPDATES.md | What changed, newest first |
+| SETUP.md | Putting the strong version on a phone, and undoing each step |
+| RECOVERY.md | Removing the strong version over USB |
 | CHEATS.md | Every known way round it |
 | TESTING.md | How it was tested on an emulator |
 | REPORT.md | Test results, and what an emulator can't prove |
 
 ## How the code fits together
 
-Everything is in `app/src/main/kotlin/app/zone/`. Read it in this order. The first five make the decisions and have no Android code in them.
+The strong version is in `app/src/main/kotlin/app/zone/`. Read it in this order. The first five make the decisions and have no Android code in them.
 
 1. `ZoneLogic.kt`: am I home or out?
 2. `Rules.kt`: the 24-hour and 7-day waits, and what counts as a failure
@@ -161,6 +182,8 @@ Other folders:
 - `dummy/`: stand-in apps for the emulator
 - `e2e/zone_e2e.py`: the Python script that drives the emulator
 - `e2e/look_e2e.py`: the same for the screens, and for installing an update over the first version
+- `easy/`: ZOI Easy. It takes the files it shares from `app/` when it's built
+- `e2e/easy_e2e.py`: the emulator tests for ZOI Easy
 
 ## Building and testing
 
@@ -170,44 +193,13 @@ Other folders:
 ./gradlew :app:assembleLabDebug :dummy:assembleDebug   # the emulator version and stand-in apps
 python3 e2e/zone_e2e.py prepare
 python3 e2e/zone_e2e.py run
+
+./gradlew :easy:testLabDebugUnitTest :easy:assembleLabDebug   # ZOI Easy's logic tests and emulator version
+APK=easy/build/outputs/apk/lab/debug/easy-lab-debug.apk python3 e2e/easy_e2e.py run
+./gradlew :easy:assembleRealRelease                    # the ZOI Easy file people download
 ```
 
-The Python script refuses to run on anything but an emulator. The Play Store test needs an emulator with the real Play Store.
-
-## Updates
-
-Newest first.
-
-**ZOI, 31 December 2026**
-- Changed: the name is now ZOI wherever you see it.
-- New: the screens, the dish and the way they move. It installs over the old version and keeps all rules.
-- New: dark mode. It follows the phone, and the button in the top corner overrides it.
-- Changed: a looser rule now stops its switch halfway, with the time left. Tap it again to cancel.
-- Changed: the grey wallpaper matches the new dish.
-- Fixed: if the first location reading on the way home was slightly off, ZOI didn't look again. Now it does.
-
-**Second version, 26 December 2026**
-- Fixed: if only step 2 of the USB recovery was run, ZOI crashed and could leave the grey wallpaper behind.
-- Fixed: time was lost when an app stayed open across a whole check. Tested with 20, 60 and 120 minute sessions.
-- Changed: the Play Store is no longer hidden at home. Android won't allow suspending it, so ZOI closes it when it's opened.
-- Added: a proper signing key, kept out of this repo. A release won't build without it.
-- Added: SETUP.md.
-- Added: phone-level tests for a real 20-minute session and for the real Play Store.
-
-**First version, fixes made while testing**
-- Emergency alerts and other emergency apps can never be hidden.
-- An app allowed back after 7 days no longer stays hidden when it's reinstalled.
-- ZOI looks again if a location reading fails as I leave.
-- Arriving with Wi-Fi off is noticed more reliably, using a precise location reading near home.
-- If Google's geofence isn't available, ZOI uses Android's own.
-- ZOI no longer crashes without Google Play services, or freezes behind Android's crash message.
-- After stopping because of crashes, ZOI tries again after an hour.
-- Switching the fade out off and on no longer restarts the eight weeks.
-- Minutes are recorded per day, not only per week.
-- ZOI can be uninstalled after the first recovery step.
-
-**First version**
-- Home detection, hiding, the rules and their waits, the fade out, the grey wallpaper, the screens and USB recovery.
+The Python scripts refuse to run on anything but an emulator. The Play Store test needs an emulator with the real Play Store.
 
 ## Licence
 

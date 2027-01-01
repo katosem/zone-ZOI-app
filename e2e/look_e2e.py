@@ -73,11 +73,13 @@ def t8_large_text():
     sh("settings put system font_scale 2.0"); time.sleep(5); start(); see("You're"); time.sleep(4); shot("large-main"); sh("input swipe 500 1900 500 500 400"); time.sleep(2); shot("large-main-2"); press(see("Change a rule")); time.sleep(4); shot("large-rules"); sh("settings put system font_scale 1.0"); time.sleep(5)
 def t9_pictures():
     """Main and rules, at home and out, light and dark."""
+    # Follow the phone again. An earlier test picks light with the corner button, and ZOI remembers that.
+    shut(); sh(f"run-as {ZONE} rm -f shared_prefs/look.xml"); sh(f"kill $(pidof {ZONE})", ok=False); time.sleep(10)
     lab(cancel=1); lab(show=z.GAME)
     for home in (False, True):
         arrive() if home else leave()
         for night in (False, True):
-            dark(night); shut(); start(); see("You're"); time.sleep(8); n = f"{'home' if home else 'out'}-{'dark' if night else 'light'}"; shot("main-" + n); press(see("Change a rule")); time.sleep(6); shot("rules-" + n); sh("input keyevent BACK"); time.sleep(3)
+            dark(night); shut(); start(); see("You're"); time.sleep(8); see("Switch to light mode" if night else "Switch to dark mode"); n = f"{'home' if home else 'out'}-{'dark' if night else 'light'}"; shot("main-" + n); press(see("Change a rule")); time.sleep(6); shot("rules-" + n); sh("input keyevent BACK"); time.sleep(3)
     dark(False); lab(cancel=1)
 
 def setup():
@@ -91,6 +93,9 @@ def setup():
 if __name__ == "__main__":
     if sh("getprop ro.kernel.qemu") != "1" and sh("getprop ro.boot.qemu") != "1": sys.exit("This is not an emulator. Stopping.")
     if sys.argv[1] in ("update", "update_over", "setup"): globals()[sys.argv[1]](); sys.exit()
+    # A run that was cut short can leave these changed.
+    for k in ("animator_duration_scale", "window_animation_scale", "transition_animation_scale"): print(k, "was", sh(f"settings get global {k}")); sh(f"settings put global {k} 1")
+    sh("settings put system font_scale 1.0")
     bad = 0
     for n, f in [(n, f) for n, f in list(globals().items()) if re.match(r"t\d", n) and callable(f)]:
         if sys.argv[2:] and not any(n.startswith(x) for x in sys.argv[2:]): continue

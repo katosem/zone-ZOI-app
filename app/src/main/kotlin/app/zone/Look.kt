@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -17,6 +18,7 @@ import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.core.widget.TextViewCompat
 
 /** The colours for one state. */
 class Tone(val page: Int, val ink: Int, val soft: Int, val onInk: Int, val accent: Int, val onAccent: Int, val track: Int) {
@@ -64,10 +66,11 @@ object Motion {
             start()
         }
     }
+    /** Android 12 and later. Before that, text only fades and moves. */
     fun blur(v: View, dp: Float) {
         // CSS gives the spread itself; Android turns a radius into one.
         val r = (dp * v.resources.displayMetrics.density - .5f) / .57735f
-        v.setRenderEffect(if (r > .5f) RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL) else null)
+        if (Build.VERSION.SDK_INT >= 31) v.setRenderEffect(if (r > .5f) RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL) else null)
     }
 }
 
@@ -100,7 +103,7 @@ class Focus(private val v: View, private val soft: Boolean = true, private val s
 
 fun Context.label(size: Float, bold: Boolean, line: Float = 1.35f, spacing: Float = 0f) = TextView(this).apply {
     textSize = size; typeface = if (bold) Fonts.semibold(context) else Fonts.regular(context)
-    includeFontPadding = false; letterSpacing = spacing; setLineHeight(TypedValue.COMPLEX_UNIT_SP, size * line)
+    includeFontPadding = false; letterSpacing = spacing; TextViewCompat.setLineHeight(this, TypedValue.COMPLEX_UNIT_SP, size * line)
 }
 
 /** One line of text that can turn into another: the old words blur away while the new ones come into focus. */

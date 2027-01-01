@@ -49,7 +49,9 @@ object Catalog {
         "books", "pocket", "reader", "substack", "medium", "feedly", "journal", "telegraph", "libby", "audible")
     private val useful = listOf("bank", "monzo", "revolut", "starling", "barclays", "lloyds", "natwest", "hsbc",
         "santander", "halifax", "nationwide", "amex", "paypal", "authenticator", "health", "nhs", "airways",
-        "airline", "easyjet", "ryanair", "railway", "trainline", "tfl")
+        "airline", "easyjet", "ryanair", "railway", "trainline")
+    /** Too short to look for inside other words: "tfl" is in Netflix. */
+    private val usefulWords = setOf("tfl")
 
     /** Emergency alerts and SOS, whoever made them. Never hidden. */
     fun isEmergency(pkg: String) = listOf("cellbroadcast", "emergency").any { it in pkg.lowercase() }
@@ -71,7 +73,7 @@ object Catalog {
     }
 
     /** A hint shown beside CHECK apps that look like banking, health or travel. */
-    fun looksUseful(a: AppInfo) = (a.pkg + " " + a.label).lowercase().let { t -> useful.any { it in t } }
+    fun looksUseful(a: AppInfo) = (a.pkg + " " + a.label).lowercase().let { t -> useful.any { it in t } || t.split(Regex("[^a-z]+")).any { it in usefulWords } }
 
     /** The full answer to "should this app be hidden right now?" */
     fun shouldHide(a: AppInfo, r: Rules, f: FadeState, inside: Boolean, browser: Boolean): Boolean {

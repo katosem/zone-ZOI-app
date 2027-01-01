@@ -4,19 +4,25 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
+import androidx.annotation.RequiresApi
+import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -70,7 +76,7 @@ half4 main(float2 xy){
 
     // ---- The still grey wallpaper. The same dish at home, drawn with plain circles because it is painted onto a bitmap.
     class Colony(val x: Float, val y: Float, val r: Float)
-    private const val N = 8.8f
+    const val N = 8.8f
     private fun fract(v: Float) = v - floor(v)
     private fun hash(x: Float, y: Float): Pair<Float, Float> {
         var a = fract(x * .1031f); var b = fract(y * .1030f); var c = fract(x * .0973f)
@@ -78,7 +84,7 @@ half4 main(float2 xy){
         a += d; b += d; c += d
         return fract((a + b) * c) to fract((a + c) * b)
     }
-    private fun step(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
+    fun step(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
 
     /** Where every colony sits once the dish has settled at home. The dish has radius 1 and y points up. */
     fun colonies(): List<Colony> = buildList {
@@ -90,6 +96,16 @@ half4 main(float2 xy){
                 step(away + k2.first * .10f, away + .22f + k2.first * .10f, 1.25f)
             val size = (.14f + .25f * k2.second) / N * alive
             if (size >= .002f) add(Colony(x, y, size))
+        }
+    }
+
+    /** Every spot a colony could grow, with the four numbers that make it different from its neighbours. */
+    class Seed(val x: Float, val y: Float, val k: Float, val ky: Float, val k2: Float, val k2y: Float)
+    fun seeds(): List<Seed> = buildList {
+        for (j in -11..10) for (i in -11..10) {
+            val k = hash(i + 7f, j + 7f); val k2 = hash(i + 41f, j + 41f)
+            val x = (i + .5f + (k.first - .5f) * .5f) / N; val y = (j + .5f + (k.second - .5f) * .5f) / N
+            if (hypot(x, y) < .96f) add(Seed(x, y, k.first, k.second, k2.first, k2.second))
         }
     }
 
@@ -106,13 +122,66 @@ half4 main(float2 xy){
     }
 }
 
+private interface Painter { fun draw(c: Canvas, x: Float, y: Float, u: Float, h: Float, night: Float, grow: Float, spin: Float, time: Float) }
+
+@RequiresApi(33)
+private class ShaderPainter : Painter {
+    private val shader = RuntimeShader(Dish.SHADER)
+    private val paint = Paint().apply { shader = this@ShaderPainter.shader }
+    override fun draw(c: Canvas, x: Float, y: Float, u: Float, h: Float, night: Float, grow: Float, spin: Float, time: Float) {
+        shader.setFloatUniform("centre", x, y); shader.setFloatUniform("unit", u)
+        shader.setFloatUniform("h", h); shader.setFloatUniform("night", night); shader.setFloatUniform("grow", grow)
+        shader.setFloatUniform("spin", spin); shader.setFloatUniform("time", time)
+        shader.setFloatUniform("agar", Dish.AGAR); shader.setFloatUniform("bead", Dish.BEAD); shader.setFloatUniform("spark", Dish.SPARK)
+        c.drawCircle(x, y, u * 1.08f, paint)
+    }
+}
+
+/** The same dish from plain circles, for phones before Android 13. The numbers are the shader's. */
+private class CirclePainter : Painter {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val seeds = Dish.seeds()
+    private val stops = FloatArray(13) { it / 12f }
+    private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
+    private fun mix(a: FloatArray, b: FloatArray, t: Float) = FloatArray(3) { mix(a[it], b[it], t) }
+    private fun grey(a: Float, b: Float, c: Float) = floatArrayOf(a, b, c)
+    private fun rgb(c: FloatArray) = Color.rgb((c[0] * 255 + .5f).toInt(), (c[1] * 255 + .5f).toInt(), (c[2] * 255 + .5f).toInt())
+
+    override fun draw(c: Canvas, x: Float, y: Float, u: Float, h: Float, night: Float, grow: Float, spin: Float, time: Float) {
+        val free = 1 - h; val wave = h * 1.75f - .30f
+        fun dry(r: Float) = max(1 - Dish.step(wave - .38f, wave + .12f, r), Dish.step(.97f, 1f, h))
+        val still = mix(grey(.775f, .77f, .785f), grey(.235f, .23f, .245f), night)
+        fun gel(r: Float) = mix(Dish.AGAR, still, dry(r))
+        /** A disc whose colour can change from the centre outwards. */
+        fun disc(size: Float, colour: (Float) -> FloatArray) {
+            if (h == 0f || h == 1f) p.color = rgb(colour(0f))
+            else { p.color = Color.BLACK; p.shader = RadialGradient(x, y, size * u, IntArray(stops.size) { rgb(colour(stops[it] * size)) }, stops, Shader.TileMode.CLAMP) }
+            c.drawCircle(x, y, size * u, p); p.shader = null
+        }
+        if (grow < .01f) return
+        disc(1.06f * grow) { mix(gel(it), grey(1 - night, 1 - night, 1 - night), .30f) }
+        disc(1.01f * grow, ::gel)
+        val ring = mix(.38f, .72f, h) * grow; val open = grow * 1.5f - .25f; val sn = sin(spin); val cs = cos(spin)
+        val dot = mix(grey(.66f, .655f, .675f), grey(.38f, .375f, .39f), night)
+        disc(ring) { r -> val d = dry(r); mix(gel(r), grey(1f, 1f, 1f), mix(mix(.76f, .62f, d), mix(.30f, .10f, d), night)) }
+        for (s in seeds) {
+            val qx = s.x + free * .010f * sin(time * .8f + s.k * 6.28f); val qy = s.y + free * .010f * cos(time * .7f + s.ky * 6.28f); val away = hypot(qx, qy)
+            val alive = Dish.step(ring + .04f + s.k2 * .08f, ring + .15f + s.k2 * .10f, away) * (1 - Dish.step(.90f, .94f, away)) * Dish.step(away + s.k2 * .10f, away + .22f + s.k2 * .10f, open)
+            val size = (.14f + .25f * s.k2y) / Dish.N * alive
+            if (size < .002f) continue
+            p.color = rgb(mix(if (s.ky > .84f) Dish.SPARK else Dish.BEAD, dot, dry(away)))
+            c.drawCircle(x + (cs * qx + sn * qy) * u, y - (cs * qy - sn * qx) * u, size * u, p)
+        }
+        p.color = rgb(mix(grey(1f, 1f, 1f), grey(.93f, .93f, .93f), night)); c.drawCircle(x, y, .225f * Dish.step(0f, .35f, grow) * u, p)
+    }
+}
+
 /**
  * Draws the dish and moves it. Every movement is a heavy spring with no bounce. At home nothing is drawn once it has
  * settled; out, the colonies drift slowly for as long as the app is on screen.
  */
 class DishView(context: Context) : View(context) {
-    private val shader = RuntimeShader(Dish.SHADER)
-    private val paint = Paint().apply { shader = this@DishView.shader }
+    private val painter: Painter = if (Build.VERSION.SDK_INT >= 33) ShaderPainter() else CirclePainter()
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Fonts.semibold(context) }
     private val dp = resources.displayMetrics.density
 
@@ -178,11 +247,7 @@ class DishView(context: Context) : View(context) {
         val u = unit * (1 - .13f * if (kick > 0) sin((1 - kick) * PI.toFloat()) else 0f)
         val hh = h.coerceIn(0f, 1f); val gg = g.coerceIn(0f, 1f)
         if (gg > 0) {
-            shader.setFloatUniform("centre", cx, cy); shader.setFloatUniform("unit", u)
-            shader.setFloatUniform("h", hh); shader.setFloatUniform("night", n); shader.setFloatUniform("grow", gg)
-            shader.setFloatUniform("spin", spin); shader.setFloatUniform("time", if (Motion.calm) 0f else (SystemClock.uptimeMillis() % 1_000_000) / 1000f)
-            shader.setFloatUniform("agar", Dish.AGAR); shader.setFloatUniform("bead", Dish.BEAD); shader.setFloatUniform("spark", Dish.SPARK)
-            c.drawCircle(cx, cy, u * 1.08f, paint)
+            painter.draw(c, cx, cy, u, hh, n, gg, spin, if (Motion.calm) 0f else (SystemClock.uptimeMillis() % 1_000_000) / 1000f)
         }
         if (labels > 0) label(c, hh, gg)
         if (moving) postInvalidateOnAnimation()
@@ -213,9 +278,15 @@ class DishView(context: Context) : View(context) {
 object Fonts {
     private var bold: Typeface? = null
     private var plain: Typeface? = null
-    private fun make(c: Context, weight: Int) = Typeface.CustomFallbackBuilder(FontFamily.Builder(
+    private fun make(c: Context, weight: Int): Typeface = if (Build.VERSION.SDK_INT >= 29) Typeface.CustomFallbackBuilder(FontFamily.Builder(
         Font.Builder(c.resources, R.font.hanken_grotesk).setFontVariationSettings("'wght' $weight").setWeight(weight).build()).build())
-        .setStyle(FontStyle(weight, FontStyle.FONT_SLANT_UPRIGHT)).setSystemFallback("sans-serif").build()
+        .setStyle(FontStyle(weight, FontStyle.FONT_SLANT_UPRIGHT)).setSystemFallback("sans-serif").build() else old(c, weight)
+    /** Android 8 and 9 can only set the weight of a font that is in a file. */
+    private fun old(c: Context, weight: Int): Typeface {
+        val f = File(c.cacheDir, "font.ttf")
+        if (!f.exists()) c.resources.openRawResource(R.font.hanken_grotesk).use { i -> f.outputStream().use { i.copyTo(it) } }
+        return Typeface.Builder(f).setFontVariationSettings("'wght' $weight").setWeight(weight).setFallback("sans-serif").build() ?: Typeface.DEFAULT
+    }
     fun semibold(c: Context): Typeface = bold ?: make(c, 600).also { bold = it }
     fun regular(c: Context): Typeface = plain ?: make(c, 400).also { plain = it }
 }

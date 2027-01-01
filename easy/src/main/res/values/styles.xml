@@ -1,0 +1,12 @@
+<resources>
+    <!-- Only seen for a moment while the app starts. The screens draw their own colours. -->
+    <color name="page">#F8F4F5</color>
+    <style name="Zone" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:fontFamily">@font/hanken_grotesk</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>
