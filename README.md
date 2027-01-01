@@ -5,7 +5,22 @@
 ZOI is an Android app that makes that easier. At home, the apps that distract you stop opening. When you leave, they work again.
 Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
 
-**There are two versions:**
+![ZOI's first screen, choosing apps, being out, and a covered app at home](docs/standard.png)
+
+## Get it
+
+1. On an Android phone (8 or newer), download `zoi.apk` from the [latest release](https://github.com/katosem/zone-ZOI-app/releases/latest) and open it.
+2. At home, tap **Set up ZOI** and follow the five steps. You choose every app yourself. Nothing is picked for you.
+3. That's it. When you get home, those apps are covered by a page that says "Not at home." When you leave, they open again.
+
+[EASY.md](EASY.md) has every step, including what to do if Android says "Restricted setting". You can uninstall it like any app.
+
+**It's new.** It passed its tests on emulators, which are pretend phones, but hasn't been on a real one yet. If something goes wrong,
+[open an issue](https://github.com/katosem/zone-ZOI-app/issues) and say what phone you have.
+
+## Two versions
+
+The one above is ZOI Standard. ZOI Strong is the one I use, and it's much harder to get out of.
 
 | | ZOI Standard | ZOI Strong |
 |---|---|---|
@@ -16,18 +31,18 @@ Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
 | **Android** | 8 or newer. Tested on emulators only so far | 16 or newer. Used on a Galaxy S26 |
 | **Over eight weeks, if switched on** | Covers TikTok, Instagram, X and YouTube everywhere | Uninstalls those four |
 | **Where it is now** | New. [Download it here](https://github.com/katosem/zone-ZOI-app/releases/latest) | In use on my phone since 26 December 2026 |
-| **Start here** | EASY.md | SETUP.md |
+| **Start here** | [EASY.md](EASY.md) | [SETUP.md](SETUP.md) |
 
 On a phone, both are just called ZOI. Don't install both on one phone. Neither has internet access, accounts, ads or analytics.
 
-**What changed and when:** UPDATES.md
+[UPDATES.md](UPDATES.md) has every change since the first idea.
 
 ![ZOI when I'm out and when I'm home, in light and dark mode](docs/zoi.png)
 
 The petri dish is the idea behind the name: a **zone of inhibition** is the clear ring round an antibiotic where nothing grows.
 Home is in the middle, the colonies are the noise, and when I'm home the ring opens up.
 
-## What the strong version does
+## What ZOI Strong does
 
 - **At home:** hides distracting apps, blocks new installs, keeps the Play Store closed and turns the wallpaper grey.
 - **When I leave:** brings everything back, still signed in.
@@ -46,8 +61,8 @@ I built it with Claude, for myself first, to find out whether it actually helps.
 
 ## How it works
 
-This describes the strong version. ZOI Standard makes the same decisions about home, waiting and the eight weeks, but it covers apps instead of hiding them,
-never uninstalls anything, and lets people allow social apps if they wait a day. EASY.md has the details.
+This describes ZOI Strong. ZOI Standard makes the same decisions about home, waiting and the eight weeks, but it covers apps instead of hiding them,
+never uninstalls anything, and lets people allow social apps if they wait a day. [EASY.md](EASY.md) has the details.
 
 ### 1. Working out whether I'm home
 
@@ -118,47 +133,47 @@ Apps built into the phone can't be uninstalled, so they stay hidden instead. ZOI
 - **It writes down what it's about to hide before hiding it,** so a crash halfway through can't lose track of an app.
 - **Everything stays on the phone.** ZOI has no internet permission, accounts, ads or analytics.
 
-It isn't cheat-proof. CHEATS.md lists every way round it I know of.
+It isn't cheat-proof. [CHEATS.md](CHEATS.md) lists every way round it I know of.
 
 ## Where it is now
 
-- **The strong version** is in use on one phone, my Galaxy S26, with the full rules on. It passed all its tests on an Android 17 emulator.
-- **ZOI Standard** passed all its tests on Android 8, 11 and 14 emulators. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
-- REPORT.md has the results, and what an emulator can't prove.
+- **ZOI Strong** is in use on one phone, my Galaxy S26, with the full rules on. It passed all its tests on an Android 17 emulator.
+- **ZOI Standard** passed its tests on Android 8, 11 and 14 emulators. Version 1.1 only changed how apps are chosen, so the tests it affects were run again, on 8 and 14. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
+- [REPORT.md](REPORT.md) has the results, and what an emulator can't prove.
 
 **What's next**
 
 1. Get ZOI Standard onto different people's phones, and fix what goes wrong.
-2. Put it on the Play Store, if it holds up.
-3. Keep using the strong one.
+2. Different colours for the petri dish, and a small fix to light and dark mode.
+3. Put it on the Play Store, if people like it.
 
-**Tried it?** Open an issue and say what phone you have, what went wrong, and which app gets you the most.
+**Tried it?** [Open an issue](https://github.com/katosem/zone-ZOI-app/issues) and say what phone you have, what went wrong, and which app gets you the most.
 
-## Before you try the strong version
+## Before you try ZOI Strong
 
 Most people want ZOI Standard. The strong one is a personal project, shared so you can read the code. Take these seriously if you want to run it:
 
 - **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
 - **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
 - **The app lists are mine.** Check `Catalog.kt`, because anything it doesn't recognise is hidden at home until you allow it.
-- **You need to build it and sign it with your own key.** SETUP.md covers the rest, but the certificate fingerprint in it is for my copy.
-- **Read RECOVERY.md first.** It's the way out.
+- **You need to build it and sign it with your own key.** [SETUP.md](SETUP.md) covers the rest, but the certificate fingerprint in it is for my copy.
+- **Read [RECOVERY.md](RECOVERY.md) first.** It's the way out.
 
 ## Which file to read
 
 | File | What it's for |
 |---|---|
-| EASY.md | Installing and using ZOI Standard |
-| UPDATES.md | What changed, newest first |
-| SETUP.md | Putting the strong version on a phone, and undoing each step |
-| RECOVERY.md | Removing the strong version over USB |
-| CHEATS.md | Every known way round it |
-| TESTING.md | How it was tested on an emulator |
-| REPORT.md | Test results, and what an emulator can't prove |
+| [EASY.md](EASY.md) | Installing and using ZOI Standard |
+| [UPDATES.md](UPDATES.md) | What changed, newest first |
+| [SETUP.md](SETUP.md) | Putting ZOI Strong on a phone, and undoing each step |
+| [RECOVERY.md](RECOVERY.md) | Removing ZOI Strong over USB |
+| [CHEATS.md](CHEATS.md) | Every known way round ZOI Strong |
+| [TESTING.md](TESTING.md) | How it was tested on an emulator |
+| [REPORT.md](REPORT.md) | Test results, and what an emulator can't prove |
 
 ## How the code fits together
 
-The strong version is in `app/src/main/kotlin/app/zone/`. Read it in this order. The first five make the decisions and have no Android code in them.
+ZOI Strong is in `app/src/main/kotlin/app/zone/`. Read it in this order. The first five make the decisions and have no Android code in them.
 
 1. `ZoneLogic.kt`: am I home or out?
 2. `Rules.kt`: the 24-hour and 7-day waits, and what counts as a failure
@@ -172,8 +187,9 @@ The strong version is in `app/src/main/kotlin/app/zone/`. Read it in this order.
 10. `PhoneEnv.kt`: reads the Wi-Fi name, location and app use
 11. `Store.kt`: saves everything in one file on the phone
 12. `Screens.kt`: the pages, and what each control does
-13. `Look.kt`: colours, and how text and switches move
-14. `Dish.kt`: the petri dish and the grey wallpaper
+13. `Pages.kt`: the lists that pages are made of, shared with ZOI Standard
+14. `Look.kt`: colours, and how text and switches move
+15. `Dish.kt`: the petri dish and the grey wallpaper
 
 Other folders:
 - `app/src/real/`: the small part only the phone version has
@@ -182,7 +198,7 @@ Other folders:
 - `dummy/`: stand-in apps for the emulator
 - `e2e/zone_e2e.py`: the Python script that drives the emulator
 - `e2e/look_e2e.py`: the same for the screens, and for installing an update over the first version
-- `easy/`: ZOI Standard. It takes the files it shares from `app/` when it's built
+- `easy/`: ZOI Standard. `Easy.kt` is what it decides differently and `Watch.kt` covers the apps. It takes the files it shares from `app/` when it's built
 - `e2e/easy_e2e.py`: the emulator tests for ZOI Standard
 
 ## Building and testing
@@ -203,7 +219,7 @@ The Python scripts refuse to run on anything but an emulator. The Play Store tes
 
 ## Licence
 
-ZOI is © 2026–2027 katosem, under the PolyForm Noncommercial License 1.0.0 (LICENSE). **It's free to use, change and share, but nobody else may sell it or make money from it.**
+ZOI is © 2026–2027 katosem, under the PolyForm Noncommercial License 1.0.0 ([LICENSE](LICENSE)). **It's free to use, change and share, but nobody else may sell it or make money from it.**
 If you share it or your own version, pass on the licence and the copyright notice. It comes with no warranty. To use it commercially, ask me first.
 
-The Hanken Grotesk font is used under the licence in FONT-LICENSE.txt. The name ZOI and its logo aren't part of the licence.
+The Hanken Grotesk font is used under the licence in [FONT-LICENSE.txt](FONT-LICENSE.txt). The name ZOI and its logo aren't part of the licence.
