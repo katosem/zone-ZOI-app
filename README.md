@@ -203,9 +203,7 @@ The Python scripts refuse to run on anything but an emulator. The Play Store tes
 
 ## Licence
 
-ZOI is © 2026–2027 katosem, under the GNU General Public License, version 3 (LICENSE). You can use, change, share and even sell it, but if you give anyone your version,
-it has to stay under this licence, with its code available. It comes with no warranty.
-
-As extra permission under section 7, you may combine ZOI with Google Play services libraries and share the result.
+ZOI is © 2026–2027 katosem, under the PolyForm Noncommercial License 1.0.0 (LICENSE). **It's free to use, change and share, but nobody else may sell it or make money from it.**
+If you share it or your own version, pass on the licence and the copyright notice. It comes with no warranty. To use it commercially, ask me first.
 
 The Hanken Grotesk font is used under the licence in FONT-LICENSE.txt. The name ZOI and its logo aren't part of the licence.
