@@ -4,6 +4,7 @@ Every change to ZOI since the first idea, newest first. README.md says what it i
 
 ## Planned for the next update
 
+- Different colours for the petri dish.
 - Light and dark: after someone taps the sun or moon button, ZOI stops following the phone. Switching back to match the phone should make it follow again.
 
 ## ZOI Standard 1.1, 1 January 2027
