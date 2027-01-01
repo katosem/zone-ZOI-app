@@ -74,9 +74,9 @@ The last line matters most. It doesn't trust what ZOI says. It asks Android for 
 | **8. Real senses** | The fake location and Wi-Fi were switched off. The emulator's own Wi-Fi and GPS were used, and ZOI had to notice arriving and leaving by itself. |
 | **9. USB recovery** | With ZOI working, with its memory file broken on purpose, and with step 1 skipped. These go last because they remove ZOI. |
 
-## Testing ZOI Easy
+## Testing the download
 
-ZOI Easy has its own script, `e2e/easy_e2e.py`, and runs on three emulators: Android 8, 11 and 14. It works the same way, with the same stand-in apps and a lab build.
+The version people download has its own script, `e2e/easy_e2e.py`, and runs on three emulators: Android 8, 11 and 14. It works the same way, with the same stand-in apps and a lab build.
 
 - **Setup is tapped through** like a person would, apart from Android's own permission pages.
 - **The file people download** gets its own run, `easy_e2e.py signed`. It has no test shortcuts, so Wi-Fi, GPS and covering all have to work for real.
@@ -115,7 +115,7 @@ python3 e2e/zone_e2e.py run
 - **Test `t1d` will fail** unless the emulator has the real Play Store. The Google APIs image doesn't come with it.
 - **Results** are saved in `e2e/results.json`.
 
-For ZOI Easy, use a **Google APIs** emulator with Android 8 or newer:
+For the download, use a **Google APIs** emulator with Android 8 or newer:
 
 ```
 ./gradlew :easy:testLabDebugUnitTest :easy:assembleLabDebug :dummy:assembleDebug

@@ -119,13 +119,13 @@ class MainActivity : Screen() {
         }
         setContentView(root)
         page = b?.getString("page") ?: when { Zone.state.rules.locked -> MAIN; Can.location(this) -> SETUP; else -> WELCOME }
-        chosen = b?.getStringArrayList("chosen")?.toMutableSet(); picked = b?.getBoolean("picked") ?: false; fade = b?.getBoolean("fade") ?: false; stuck = b?.getBoolean("stuck") ?: false
+        b?.getStringArrayList("chosen")?.let { chosen += it }; picked = b?.getBoolean("picked") ?: false; fade = b?.getBoolean("fade") ?: false; stuck = b?.getBoolean("stuck") ?: false
         restored = b != null
     }
     private var restored = false
     override fun onSaveInstanceState(b: Bundle) {
         super.onSaveInstanceState(b)
-        b.putString("page", page); chosen?.let { b.putStringArrayList("chosen", ArrayList(it)) }; b.putBoolean("picked", picked); b.putBoolean("fade", fade); b.putBoolean("stuck", stuck)
+        b.putString("page", page); b.putStringArrayList("chosen", ArrayList(chosen)); b.putBoolean("picked", picked); b.putBoolean("fade", fade); b.putBoolean("stuck", stuck)
     }
 
     /** Fits everything between the status bar and the bottom edge. */
@@ -280,12 +280,11 @@ class MainActivity : Screen() {
     private var order: List<String> = emptyList()
     private var suggested: Set<String> = emptySet()
     private fun loadApps() = Zone.handler.post {
-        val found = Apps.list(this); val now = found.map { it.info }; val fun_ = found.filter { Easy.suggestBlocking(it.info, it.fun_) }.map { it.info.pkg }.toSet()
+        val found = Apps.list(this); val now = found.map { it.info }; val fun_ = found.filter { Easy.looksDistracting(it.info, it.fun_) }.map { it.info.pkg }.toSet()
         runOnUiThread {
             apps = now; suggested = fun_
-            if (chosen == null) chosen = now.map { it.pkg }.filter { it !in fun_ }.toMutableSet()
-            // Allowed apps first, and an app stays where it is while it is being changed.
-            if (order.toSet() != now.map { it.pkg }.toSet()) order = now.sortedBy { it.pkg !in Zone.state.rules.visible }.map { it.pkg }
+            // Covered apps first, and an app stays where it is while it is being changed.
+            if (order.toSet() != now.map { it.pkg }.toSet()) order = now.sortedBy { !Easy.covers(it.pkg, Zone.state.rules) }.map { it.pkg }
             if (!isDestroyed) render()
         }
     }
@@ -314,14 +313,14 @@ class MainActivity : Screen() {
         switch("fade", "Fade out", r.fadeOn, when { !r.fadeOn -> "Off"; week > FadeLogic.FINAL_WEEK -> "Finished"; else -> "Week $week of ${FadeLogic.FINAL_WEEK}" }, waiting { it is Change.FadeSwitch }, Change.FadeSwitch(!r.fadeOn))
         val move = waiting { it is Change.SetHome }
         action("home", if (move != null) "Moving home" else "Home", if (finding) FINDING else r.home?.ssid?.let { "Wi-Fi: $it" } ?: "No Wi-Fi network", "Set home here", move) { findHome { change(Change.SetHome(it)) } }
-        out += Item("apps", Item.Kind.HEAD, "Apps at home")
+        out += Item("apps", Item.Kind.HEAD, "Apps to cover")
         val by = apps.associateBy { it.pkg }
         for (a in order.mapNotNull { by[it] }) {
-            val on = a.pkg in r.visible
-            val sub = if (on) "Opens at home" else "Covered at home"
-            switch("app:" + a.pkg, a.label, on, sub, waiting { it == Change.ShowApp(a.pkg) }, if (on) Change.HideApp(a.pkg) else Change.ShowApp(a.pkg))
+            val on = Easy.covers(a.pkg, r)
+            val sub = if (on) "Covered at home" else "Opens at home"
+            switch("app:" + a.pkg, a.label, on, sub, waiting { it == Change.ShowApp(a.pkg) }, if (on) Change.ShowApp(a.pkg) else Change.HideApp(a.pkg))
         }
-        out += Item("new", Item.Kind.NOTE, "Apps you install later are covered at home until you allow them.")
+        out += Item("new", Item.Kind.NOTE, "Apps you install later open at home until you add them here.")
         out += Item("gone", Item.Kind.HEAD, "Gone")
         if (f.gone.isEmpty()) out += Item("none", Item.Kind.NOTE, "Nothing yet.")
         for ((a, t) in f.gone.toList().sortedBy { it.second })
@@ -330,19 +329,20 @@ class MainActivity : Screen() {
     }
 
     // ---- Setup
-    /** Apps that may open at home. */
-    private var chosen: MutableSet<String>? = null
+    /** Apps to cover at home. Nothing is chosen for anyone. */
+    private val chosen = mutableSetOf<String>()
     private var picked = false
     private var fade = false
     private var finding = false
     /** Someone has been to one of the two pages Android may refuse, and come back without it. */
     private var stuck = false
     private var offered = false
-    private fun done() = listOf(Can.alwaysLocation(this), Zone.state.rules.home != null, Can.usage(this), Can.cover(this), picked).count { it }
+    private fun covering() = apps.count { it.pkg in chosen }
+    private fun done() = listOf(Can.alwaysLocation(this), Zone.state.rules.home != null, Can.usage(this), Can.cover(this), picked && covering() > 0).count { it }
 
     private fun welcome() = lists[WELCOME]!!.put(listOf(
-        Item("title", Item.Kind.TITLE, "Make your phone boring at home."),
-        Item("lead", Item.Kind.LEAD, "ZOI covers the apps you choose while you're home. When you leave, they open again."),
+        Item("title", Item.Kind.TITLE, "Put down the phone."),
+        Item("lead", Item.Kind.LEAD, "Get back to doing the things you love. ZOI covers the apps you choose while you're home. When you leave, they open again."),
         Item("key", Item.Kind.NOTE, "There's no off switch. Allowing an app again takes 24 hours. You can always uninstall ZOI."),
         // Google asks for this to be said before the permission appears.
         Item("data", Item.Kind.NOTE, "ZOI uses your location, even when it's closed or not in use, to know when you're home. It also looks at which app is open, so it can cover the ones you choose. " +
@@ -357,12 +357,12 @@ class MainActivity : Screen() {
         step("home", "Home", when { finding -> FINDING; h != null -> h.ssid?.let { "Set to this place and “$it”" } ?: "Set to this place, with no Wi-Fi"; !Can.locationIsOn(this) -> "Turn on your phone's location first"; else -> "Stand at home, on your Wi-Fi" }, h != null) {
             when { !Can.location(this) -> askLocation(); !Can.locationIsOn(this) -> openLocation(); else -> findHome { Zone.request(Change.SetHome(it)) } }
         }
-        step("usage", "See which app is open", if (Can.usage(this)) "On" else "Find ZOI Easy and switch it on", Can.usage(this)) { stuck = true; askUsage() }
-        step("cover", "Cover apps", if (Can.cover(this)) "On" else "Find ZOI Easy and allow it", Can.cover(this)) { stuck = true; askCover() }
+        step("usage", "See which app is open", if (Can.usage(this)) "On" else "Find ZOI and switch it on", Can.usage(this)) { stuck = true; askUsage() }
+        step("cover", "Let ZOI cover apps", if (Can.cover(this)) "On" else "Find ZOI and allow it", Can.cover(this)) { stuck = true; askCover() }
         // Android 13 and later hold those two back for apps that didn't come from a store.
         if (stuck && Build.VERSION.SDK_INT >= 33 && !(Can.usage(this) && Can.cover(this)))
             out += Item("held", Item.Kind.ACTION, "Does Android say “Restricted”?", "In App info, tap the three dots, then “Allow restricted settings”", action = "App info") { openAppInfo() }
-        step("keep", "Apps at home", if (picked) "${apps.size - (chosen?.size ?: 0)} apps are covered at home" else "The usual distractions are off already", picked) { go(KEEP) }
+        step("keep", "Choose your apps", covering().let { n -> if (n == 0) "Choose at least one" else if (n == 1) "1 app is covered at home" else "$n apps are covered at home" }, picked && covering() > 0) { go(KEEP) }
         if (done() == 5) {
             val saved = Zone.picked.exists()
             out += Item("extra", Item.Kind.HEAD, "If you like")
@@ -379,21 +379,20 @@ class MainActivity : Screen() {
     }
     private fun begin() {
         if (Build.VERSION.SDK_INT >= 33 && !Can.notify(this)) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2)
-        Zone.finishSetup(chosen.orEmpty(), fade)
+        Zone.finishSetup(chosen.toSet(), fade)
     }
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(code, p, r); render() }
 
     private fun keep() {
-        val kept = chosen ?: return
-        val out = mutableListOf(Item("title", Item.Kind.TITLE, "Apps at home"), Item("lead", Item.Kind.LEAD, "Switch on what may open at home. Calls, texts and Settings always do."))
+        val out = mutableListOf(Item("title", Item.Kind.TITLE, "Choose your apps"), Item("lead", Item.Kind.LEAD, "Switch on the ones that distract you at home. Nothing is covered unless you choose it."))
         fun group(title: String, list: List<AppInfo>) {
             if (list.isEmpty()) return
             out += Item("head:$title", Item.Kind.HEAD, title)
-            for (a in list) out += Item("app:" + a.pkg, Item.Kind.SWITCH, a.label, if (a.pkg in kept) "Opens at home" else "Covered at home", if (a.pkg in kept) Item.ON else Item.OFF) { if (!kept.remove(a.pkg)) kept += a.pkg; dish.pulse(); render() }
+            for (a in list) out += Item("app:" + a.pkg, Item.Kind.SWITCH, a.label, if (a.pkg in chosen) "Covered at home" else "Opens at home", if (a.pkg in chosen) Item.ON else Item.OFF) { if (!chosen.remove(a.pkg)) chosen += a.pkg; dish.pulse(); render() }
         }
         val (distracting, other) = apps.partition { it.pkg in suggested }
-        group("Distractions", distracting); group("Everything else", other)
-        out += Item("new", Item.Kind.NOTE, "Apps you install later are covered at home until you allow them.")
+        group("Common distractions", distracting); group("Everything else", other)
+        out += Item("new", Item.Kind.NOTE, "Apps you install later open at home until you add them here.")
         out += Item("done", Item.Kind.BUTTON, "Done") { goBack() }
         lists[KEEP]!!.put(out)
     }

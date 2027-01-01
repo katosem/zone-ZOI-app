@@ -57,9 +57,9 @@ object Zone {
     }
     fun cancel(p: Pending) = handler.post { save(state.copy(rules = RuleLogic.cancel(state.rules, p))); check() }
 
-    fun finishSetup(visible: Set<String>, fade: Boolean) = handler.post {
+    fun finishSetup(cover: Set<String>, fade: Boolean) = handler.post {
         if (state.rules.home == null) return@post
-        save(state.copy(rules = state.rules.copy(visible = visible), usageCursor = env.now()))
+        save(state.copy(rules = state.rules.copy(visible = emptySet(), onlyHide = cover), usageCursor = env.now()))
         if (fade) RuleLogic.request(state.rules, state.fade, Change.FadeSwitch(true), env.now()).let { (r, f) -> save(state.copy(rules = r, fade = f)) }
         save(state.copy(rules = state.rules.copy(locked = true)))
         ZoneService.start(app); Fences.set(app, state.rules.home); check()

@@ -34,8 +34,16 @@ class EasyTest {
         val (a, _) = Easy.request(r, f, Change.ShowApp("com.instagram.android"), 0)
         assertEquals(listOf(DAY + HOUR), Easy.request(a, f, Change.ShowApp("com.instagram.android"), HOUR).first.pending.map { it.due })
     }
-    @Test fun suggestions() {
-        fun s(p: String, label: String = p, fun_: Boolean = false) = Easy.suggestBlocking(AppInfo(p, label), fun_)
+    @Test fun onlyChosenAppsAreCovered() {
+        val c = r.copy(visible = emptySet(), onlyHide = setOf("com.game"))
+        assertTrue(block("com.game", rules = c)); assertFalse(block("com.instagram.android", rules = c)); assertFalse(block("com.installed.later", rules = c))
+        val added = Easy.request(c, f, Change.HideApp("com.instagram.android"), 0).first
+        assertTrue(block("com.instagram.android", rules = added)); assertTrue(block("com.game", rules = added))
+        val later = RuleLogic.applyDue(Easy.request(added, f, Change.ShowApp("com.game"), 0).first, f, DAY).first
+        assertFalse(block("com.game", rules = later)); assertTrue(block("com.game", rules = Easy.request(later, f, Change.HideApp("com.game"), DAY).first))
+    }
+    @Test fun commonDistractionsComeFirst() {
+        fun s(p: String, label: String = p, fun_: Boolean = false) = Easy.looksDistracting(AppInfo(p, label), fun_)
         for (p in listOf("com.instagram.android", "com.android.chrome", "com.reddit.frontpage", Catalog.PLAY)) assertTrue(p, s(p))
         assertTrue(s("com.some.game", fun_ = true)); assertFalse(s("com.some.tool")); assertFalse(s("com.whatsapp", fun_ = true)); assertFalse(s("com.facebook.orca", fun_ = true))
         assertFalse(s("com.example.mybank", "My Bank", fun_ = true))

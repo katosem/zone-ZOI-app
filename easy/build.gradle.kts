@@ -26,8 +26,8 @@ android {
         applicationId = "app.zone.easy"
         minSdk = 26 // Android 8
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     flavorDimensions += "where"
     productFlavors {

@@ -1,24 +1,24 @@
 # ZOI
 
-**An Android app that makes a phone boring at home, so you pick it up less.**
+**Put down the phone. Get back to doing the things you love.**
 
-When I get home, my distracting apps stop opening. When I leave, everything works again.
+ZOI is an Android app that makes that easier. At home, the apps that distract you stop opening. When you leave, they work again.
 Loosening a rule takes 24 hours. There's no instant unlock, because I'd use it.
 
 **There are two versions:**
 
-| | ZOI (strong) | ZOI Easy |
+| | ZOI Standard | ZOI Strong |
 |---|---|---|
-| **Who it's for** | Me, and anyone willing to hand over their whole phone | Anyone who wants to try it |
-| **At home** | Apps disappear, and nothing new can be installed | Apps are covered by a page that says "Not at home." |
-| **Setting it up** | A computer, and signing out of every account first | Five steps on the phone |
-| **Getting rid of it** | Only with a computer and a USB cable | Uninstall it like any app |
-| **Android** | 16 or newer. Used on a Galaxy S26 | 8 or newer. Tested on emulators only so far |
-| **Over eight weeks, if switched on** | Uninstalls TikTok, Instagram, X and YouTube | Covers those four everywhere |
-| **Where it is now** | In use on my phone since 26 December 2026 | New. [Download it here](https://github.com/katosem/zone-ZOI-app/releases/latest) |
-| **Start here** | SETUP.md | EASY.md |
+| **Who it's for** | Anyone who wants to try it | Me, and anyone willing to hand over their whole phone |
+| **At home** | The apps you pick are covered by a page that says "Not at home." | Apps disappear, and nothing new can be installed |
+| **Setting it up** | Five steps on the phone | A computer, and signing out of every account first |
+| **Getting rid of it** | Uninstall it like any app | Only with a computer and a USB cable |
+| **Android** | 8 or newer. Tested on emulators only so far | 16 or newer. Used on a Galaxy S26 |
+| **Over eight weeks, if switched on** | Covers TikTok, Instagram, X and YouTube everywhere | Uninstalls those four |
+| **Where it is now** | New. [Download it here](https://github.com/katosem/zone-ZOI-app/releases/latest) | In use on my phone since 26 December 2026 |
+| **Start here** | EASY.md | SETUP.md |
 
-Don't install both on one phone. Neither has internet access, accounts, ads or analytics.
+On a phone, both are just called ZOI. Don't install both on one phone. Neither has internet access, accounts, ads or analytics.
 
 **What changed and when:** UPDATES.md
 
@@ -46,7 +46,7 @@ I built it with Claude, for myself first, to find out whether it actually helps.
 
 ## How it works
 
-This describes the strong version. ZOI Easy makes the same decisions about home, waiting and the eight weeks, but it covers apps instead of hiding them,
+This describes the strong version. ZOI Standard makes the same decisions about home, waiting and the eight weeks, but it covers apps instead of hiding them,
 never uninstalls anything, and lets people allow social apps if they wait a day. EASY.md has the details.
 
 ### 1. Working out whether I'm home
@@ -123,12 +123,12 @@ It isn't cheat-proof. CHEATS.md lists every way round it I know of.
 ## Where it is now
 
 - **The strong version** is in use on one phone, my Galaxy S26, with the full rules on. It passed all its tests on an Android 17 emulator.
-- **ZOI Easy** passed all its tests on Android 8, 11 and 14 emulators. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
+- **ZOI Standard** passed all its tests on Android 8, 11 and 14 emulators. **It hasn't been on a real phone yet,** so expect rough edges, mostly with battery savers.
 - REPORT.md has the results, and what an emulator can't prove.
 
 **What's next**
 
-1. Get ZOI Easy onto different people's phones, and fix what goes wrong.
+1. Get ZOI Standard onto different people's phones, and fix what goes wrong.
 2. Put it on the Play Store, if it holds up.
 3. Keep using the strong one.
 
@@ -136,7 +136,7 @@ It isn't cheat-proof. CHEATS.md lists every way round it I know of.
 
 ## Before you try the strong version
 
-Most people want ZOI Easy. The strong one is a personal project, shared so you can read the code. Take these seriously if you want to run it:
+Most people want ZOI Standard. The strong one is a personal project, shared so you can read the code. Take these seriously if you want to run it:
 
 - **It takes control of the whole phone.** Android only allows that after you sign out of every account on it, so back up first.
 - **It has run on one real phone,** a Galaxy S26 on Android 17. Your banking apps may not accept a managed phone.
@@ -148,7 +148,7 @@ Most people want ZOI Easy. The strong one is a personal project, shared so you c
 
 | File | What it's for |
 |---|---|
-| EASY.md | Installing and using ZOI Easy |
+| EASY.md | Installing and using ZOI Standard |
 | UPDATES.md | What changed, newest first |
 | SETUP.md | Putting the strong version on a phone, and undoing each step |
 | RECOVERY.md | Removing the strong version over USB |
@@ -182,8 +182,8 @@ Other folders:
 - `dummy/`: stand-in apps for the emulator
 - `e2e/zone_e2e.py`: the Python script that drives the emulator
 - `e2e/look_e2e.py`: the same for the screens, and for installing an update over the first version
-- `easy/`: ZOI Easy. It takes the files it shares from `app/` when it's built
-- `e2e/easy_e2e.py`: the emulator tests for ZOI Easy
+- `easy/`: ZOI Standard. It takes the files it shares from `app/` when it's built
+- `e2e/easy_e2e.py`: the emulator tests for ZOI Standard
 
 ## Building and testing
 
@@ -194,9 +194,9 @@ Other folders:
 python3 e2e/zone_e2e.py prepare
 python3 e2e/zone_e2e.py run
 
-./gradlew :easy:testLabDebugUnitTest :easy:assembleLabDebug   # ZOI Easy's logic tests and emulator version
+./gradlew :easy:testLabDebugUnitTest :easy:assembleLabDebug   # ZOI Standard's logic tests and emulator version
 APK=easy/build/outputs/apk/lab/debug/easy-lab-debug.apk python3 e2e/easy_e2e.py run
-./gradlew :easy:assembleRealRelease                    # the ZOI Easy file people download
+./gradlew :easy:assembleRealRelease                    # the ZOI Standard file people download
 ```
 
 The Python scripts refuse to run on anything but an emulator. The Play Store test needs an emulator with the real Play Store.

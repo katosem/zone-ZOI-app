@@ -1,8 +1,8 @@
 # Test reports
 
-ZOI, the strong version, is first. ZOI Easy is at the end.
+ZOI Strong is first. ZOI Standard is at the end.
 
-## ZOI, the strong version
+## ZOI Strong
 
 **Everything passed on version 2, the new look, including all three USB recovery tests.**
 
@@ -101,9 +101,19 @@ and arriving and leaving with the emulator's own Wi-Fi and GPS.
 
 Ways round ZOI are in CHEATS.md.
 
-## ZOI Easy
+## ZOI Standard
 
-**All 13 emulator tests passed on Android 8, 11 and 14.** 1 January 2027. **It hasn't been on a real phone yet.**
+**It passed its tests on Android 8, 11 and 14 emulators.** 1 January 2027. **It hasn't been on a real phone yet.**
+
+**Version 1.1, the one on offer,** changed how apps are chosen, so these were run again and passed:
+- **Android 14:** setup with nothing chosen in advance, covering, not being able to dismiss the cover, calls and Settings never covered, the 24-hour wait, and uninstalling.
+- **Android 8, on the real download file:** setup, TikTok covered after 3 s at home on Wi-Fi, leaving noticed after 132 s, and TikTok opening again.
+- **10 logic tests,** including that only chosen apps are covered.
+
+**Seen once, on Android 11:** ZOI closed itself twice when it was opened while the emulator was still starting and badly overloaded. Opening it took 20 to 30 seconds, and
+Android allows 10 for its background part to start. Once the emulator had calmed down, the same start worked. A real phone should open it in a second or two, but a very slow one is worth watching.
+
+Everything below is from 1.0. Home detection, restarting and counting minutes haven't changed since, so those weren't repeated.
 
 | | Android 8 | Android 11 | Android 14 |
 |---|---|---|---|
@@ -115,17 +125,17 @@ Ways round ZOI are in CHEATS.md.
 | A minute in X was counted as | 63 s | 61 s | 63 s |
 
 The other tests check that calls and Settings are never covered, the cover can't be dismissed, allowing an app takes a day, ZOI says when a permission is missing,
-and uninstalling puts everything right. 9 logic tests passed too.
+and uninstalling puts everything right. Its 9 logic tests passed too.
 
 - **Not one single run.** The tests were finished in parts, and a few small fixes went in between. Most failures along the way were the tests' own mistakes.
 - **These emulators are very slow,** so a real phone should be quicker. The permission pages are Android's own, so the script switched those on directly.
 - **Google's location service was off,** because it swamped the emulators. ZOI used Android's own, which phones without Google have to do anyway.
 
-**The file people download** got its own run on Android 8, with nothing pretended: setup, TikTok covered after 3 s at home on Wi-Fi, leaving noticed after 141 s, and TikTok
+**The 1.0 download file** got its own run on Android 8, with nothing pretended: setup, TikTok covered after 3 s at home on Wi-Fi, leaving noticed after 141 s, and TikTok
 opening again. On Android 14 it was only installed and opened.
 
 **Found and fixed while testing:** on Android 8 and 11, ZOI could keep using an old position for ever, so without Wi-Fi it noticed leaving very late or not at all.
 
 **Not proven:** battery use, battery savers on Samsung, Xiaomi, Oppo and OnePlus, Android 15 and newer, and the "Restricted setting" step, which emulators don't show.
 
-**The strong version after sharing its code with ZOI Easy:** setup and all 9 screen tests passed again. The 25 phone-level tests above were run before that and not repeated. The signed 2.0 file dates from before the sharing too.
+**The strong version after sharing its code with ZOI Standard:** setup and all 9 screen tests passed again. The 25 phone-level tests above were run before that and not repeated. The signed 2.0 file dates from before the sharing too.

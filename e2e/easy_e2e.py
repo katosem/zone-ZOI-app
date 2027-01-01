@@ -67,7 +67,7 @@ def t0_setup_by_hand():
     adb("uninstall", ZONE, ok=False); [adb("install", "-r", "-t", f"{ROOT}/dummy/build/outputs/apk/{n}/debug/dummy-{n}-debug.apk", t=600) for n in STAND]
     adb("install", "-r", "-t", APK, t=600); wake()
     sh("cmd location set-location-enabled true" if SDK >= 30 else "settings put secure location_providers_allowed +gps; settings put secure location_mode 3", ok=False)
-    dark(False); sh(f"am start -n {ZONE}/app.zone.MainActivity"); see("Make your phone boring"); see("even when it's closed"); time.sleep(3); shot("welcome"); tap("Set up ZOI"); see("While using the app"); time.sleep(3); shot("setup0")
+    dark(False); sh(f"am start -n {ZONE}/app.zone.MainActivity"); see("Put down the phone"); see("even when it's closed"); time.sleep(3); shot("welcome"); tap("Set up ZOI"); see("While using the app"); time.sleep(3); shot("setup0")
     sh(f"pm grant {ZONE} android.permission.ACCESS_FINE_LOCATION; pm grant {ZONE} android.permission.ACCESS_COARSE_LOCATION"); back()
     if SDK >= 29: see("Now choose"); grant_bg(); back()
     see("On, all the time")
@@ -76,11 +76,16 @@ def t0_setup_by_hand():
         says = phone_says(); taps = [u for u in ui() if u[0].lower() == "set home"]; sh(f"input tap {taps[-1][1]} {taps[-1][2]}"); see("Set to this place"); time.sleep(3)
         h = (lab(quiet=1) or {}).get("home") or {}; print(f"    home saved as {h.get('lat')}, {h.get('lon')}; the phone said {says}")
         if abs(h.get("lat", 0) - 51.5) < .01: break
-    see("See which app is open"); check(not any(u[0] == "Start ZOI" for u in ui()), "it can start too early"); sh(f"appops set {ZONE} GET_USAGE_STATS allow; appops set {ZONE} SYSTEM_ALERT_WINDOW allow"); dark(True); resume(); see("The usual distractions"); time.sleep(3); shot("setup4-dark"); dark(False); resume()
-    tap("Apps at home"); see("Distractions"); see("TikTok"); time.sleep(3); shot("cover"); tap_down("Done", "done"); see("Start ZOI"); time.sleep(2); shot("ready"); tap("Start ZOI")
+    see("See which app is open"); check(not any(u[0] == "Start ZOI" for u in ui()), "it can start too early"); sh(f"appops set {ZONE} GET_USAGE_STATS allow; appops set {ZONE} SYSTEM_ALERT_WINDOW allow"); dark(True); resume(); see("Choose at least one"); time.sleep(3); shot("setup4-dark"); dark(False); resume()
+    choose(); see("Start ZOI"); time.sleep(2); shot("ready"); tap("Start ZOI")
     if SDK >= 33: time.sleep(3); sh(f"pm grant {ZONE} android.permission.POST_NOTIFICATIONS", ok=False); sh("input keyevent BACK")
-    s = wait("setup to finish", lambda: (lambda s: s and s["locked"] and s)(lab(quiet=1))); v = s["visible"]
-    check(CHESS in v and BANK in v, f"useful apps are blocked: {v}"); built_in = [p for p in re.findall(r"package:(\S+)", sh("pm list packages -e")) if re.search(r"\.(deskclock|contacts|camera2|calculator2?|calendar)$", p) and not re.search("provider|syncadapter", p)]; check(built_in and set(built_in) <= set(v), f"a built-in app is covered: {set(built_in) - set(v)}"); check(TT not in v and X not in v, "TikTok or X is allowed"); check(s["home"]["lat"] == round(s["home"]["lat"], 9) and abs(s["home"]["lat"] - 51.5) < .01, f"home is wrong: {s['home']}")
+    s = wait("setup to finish", lambda: (lambda s: s and s["locked"] and s)(lab(quiet=1))); check(set(s["onlyHide"]) == {TT, X}, f"covers something nobody chose: {s['onlyHide']}"); see("You're"); shot("done")
+def pick(name): _, x, y = next(u for u in ui() if u[0] == name); sh(f"input tap {x} {y}"); time.sleep(2)
+def choose():
+    """Nothing may be chosen in advance. Leaving with nothing chosen mustn't finish setup. Then picks TikTok and X."""
+    tap("Choose your apps"); see("Common distractions"); see("TikTok"); time.sleep(3); shot("cover-none"); check(not any(u[0] == "Covered at home" for u in ui()), "something was chosen in advance")
+    tap_down("Done"); see("Choose at least one"); check(not any(u[0] == "Start ZOI" for u in ui()), "it can start with nothing to cover")
+    tap("Choose your apps"); see("Common distractions"); pick("TikTok"); pick("X"); time.sleep(2); shot("cover"); check(sum(u[0] == "Covered at home" for u in ui()) == 2, "TikTok and X aren't both on"); tap_down("Done", "done"); see("2 apps are covered")
 def phone_says():
     """Every position Android itself last had."""
     return sorted(set(re.findall(r"last location=Location\[(\w+ [-\d.,]+)", sh("dumpsys location", ok=False))))
@@ -115,9 +120,9 @@ def ready():
     """A known starting point, whatever ran before."""
     grant() if ZONE in sh(f"pm list packages {ZONE}", ok=False) else None
     s = lab(quiet=1)
-    if not s or not s["locked"]: grant(); lab(home=1, quiet=1); lab(setup=f"{CHESS},{BANK}"); wait("setup", lambda: state()["locked"])
+    if not s or not s["locked"]: grant(); lab(home=1, quiet=1); lab(setup=f"{TT},{X},{GAME}"); wait("setup", lambda: state()["locked"])
     for p in (CHESS, BANK):
-        if p not in state()["visible"]: raise AssertionError(f"{p} should be allowed")
+        if p in state()["onlyHide"]: raise AssertionError(f"{p} should not be covered")
     lab(sensors="fake", quiet=1); wake()
 def t1_blocks_at_home_and_opens_outside():
     ready(); leave(); must_open(TT); arrive(); wait("the open app to be covered on arriving", covered, 120, 1)
@@ -173,7 +178,7 @@ def signed():
         settle(51.5); tap(next(u[0] for u in ui() if u[0].startswith(("Stand at home", "Set to this place")))); wait("the question", lambda: geo(51.5) or any("Set home here" in u[0] for u in ui()), 120)
         says = phone_says(); taps = [u for u in ui() if u[0].lower() == "set home"]; sh(f"input tap {taps[-1][1]} {taps[-1][2]}"); see("Set to this place"); print(f"    the phone said {says}")
         if any(re.search(r" 51[.,](49|50)", x) for x in says): break
-    tap("Apps at home"); see("Distractions"); tap_down("Done"); tap("Start ZOI"); see("You're home", 120); shot("signed-home")
+    choose(); tap("Start ZOI"); see("You're home", 120); shot("signed-home")
     print(f"    TikTok covered after {must_cover(TT):.0f}s"); must_open(CHESS); sh("svc wifi disable"); t = time.time()
     def out(): geo(51.6); sh(f"am start -n {ZONE}/app.zone.MainActivity"); return any("You're out" in u[0] for u in ui())
     wait("ZOI to notice I left", out, 1500, 5); print(f"    left after {time.time() - t:.0f}s"); shot("signed-out"); must_open(TT); sh("svc wifi enable")

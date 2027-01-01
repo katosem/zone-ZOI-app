@@ -24,7 +24,7 @@
 
     <application
         android:name=".ZoneApp"
-        android:label="ZOI Easy"
+        android:label="ZOI"
         android:enableOnBackInvokedCallback="true"
         android:icon="@drawable/icon"
         android:allowBackup="false"
